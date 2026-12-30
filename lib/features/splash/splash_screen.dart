@@ -37,10 +37,8 @@ class _SplashScreenState extends State<SplashScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text('+  −\n×  ÷',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 48, fontWeight: FontWeight.w900)),
-              Icon(Icons.menu_book_rounded, size: 120, color: AppColors.blue),
+              Image(image: AssetImage('assets/icon.png'), width: 180),
+              SizedBox(height: 16),
               Text.rich(
                 TextSpan(children: [
                   TextSpan(

@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_theme.dart';
 import '../../data/models/math_group.dart';
 import '../../data/repositories/group_repository.dart';
-import '../exercises/exercise_screen.dart';
+import '../generator/generate_screen.dart';
 import '../groups/group_form_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -104,9 +104,13 @@ class _HomeScreenState extends State<HomeScreen> {
         subtitle: Text('${group.className}\n'
             '${group.operations.map((o) => o.symbol).join(', ')}'
             ' • ${group.questionCount} Questions'),
-        onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-          builder: (_) => ExerciseScreen(group: group),
-        )),
+        onTap: () async {
+          await Navigator.of(context).push(MaterialPageRoute<void>(
+            builder: (_) =>
+                GenerateScreen(repository: _repository, group: group),
+          ));
+          if (mounted) _reload();
+        },
         trailing: PopupMenuButton<String>(
           onSelected: (v) => v == 'edit' ? _edit(group) : _delete(group),
           itemBuilder: (_) => const [

@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_theme.dart';
 import '../../data/models/math_group.dart';
+import '../../data/models/op_settings.dart';
 import '../../data/repositories/group_repository.dart';
 import '../../services/math_engine/math_engine.dart';
+import '../generator/settings_editor.dart';
 
 class GroupFormScreen extends StatefulWidget {
   const GroupFormScreen({super.key, required this.repository, this.group});
@@ -24,6 +26,9 @@ class _GroupFormScreenState extends State<GroupFormScreen> {
     if (widget.group == null) Operation.addition,
   };
   late int _count = widget.group?.questionCount ?? 10;
+  late final Map<Operation, OpSettings> _settings = {
+    ...?widget.group?.settings,
+  };
   bool _saving = false;
 
   @override
@@ -43,6 +48,7 @@ class _GroupFormScreenState extends State<GroupFormScreen> {
         className: _class.text.trim(),
         operations: Operation.values.where(_operations.contains).toList(),
         questionCount: _count,
+        settings: _settings,
       ));
       if (mounted) Navigator.pop(context);
     } catch (e) {
@@ -93,13 +99,28 @@ class _GroupFormScreenState extends State<GroupFormScreen> {
               if (_operations.isEmpty)
                 const Text('Select at least one operation',
                     style: TextStyle(color: AppColors.coral)),
+              for (final op in Operation.values.where(_operations.contains))
+                ExpansionTile(
+                  key: ValueKey(op),
+                  tilePadding: EdgeInsets.zero,
+                  title: Text('${op.label} settings'),
+                  subtitle: Text(
+                      (_settings[op] ?? OpSettings.defaults(op)).typeLabel(op)),
+                  children: [
+                    SettingsEditor(
+                      operation: op,
+                      settings: _settings[op] ?? OpSettings.defaults(op),
+                      onChanged: (s) => setState(() => _settings[op] = s),
+                    ),
+                  ],
+                ),
               const SizedBox(height: 20),
               Text('Number of Questions: $_count'),
               Slider(
                 value: _count.toDouble(),
                 min: 1,
-                max: 100,
-                divisions: 99,
+                max: 200,
+                divisions: 199,
                 label: '$_count',
                 onChanged: (v) => setState(() => _count = v.round()),
               ),

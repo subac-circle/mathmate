@@ -1,50 +1,47 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_theme.dart';
-import '../../data/models/math_group.dart';
+import '../../data/models/exercise_set.dart';
 import '../../services/math_engine/math_engine.dart';
 
-/// Phase 1 worksheet with default settings. Sets are not saved yet.
 class ExerciseScreen extends StatefulWidget {
-  const ExerciseScreen({super.key, required this.group});
+  const ExerciseScreen({super.key, required this.set, required this.onNewSet});
 
-  final MathGroup group;
+  final ExerciseSet set;
+  final Future<ExerciseSet> Function() onNewSet;
 
   @override
   State<ExerciseScreen> createState() => _ExerciseScreenState();
 }
 
 class _ExerciseScreenState extends State<ExerciseScreen> {
-  final _engine = MathEngine();
-  late Operation _operation = widget.group.operations.first;
-  late List<Question> _questions = _generate();
+  late ExerciseSet _set = widget.set;
   bool _showAnswers = false;
+  bool _busy = false;
 
-  List<Question> _generate({Set<String> previous = const {}}) =>
-      _engine.generateSet(
-        widget.group.questionCount,
-        () => switch (_operation) {
-          Operation.addition => _engine.addition(digits: 3, carrying: true),
-          Operation.subtraction =>
-            _engine.subtraction(digits: 2, borrowing: true),
-          Operation.multiplication =>
-            _engine.multiplication(topDigits: 3, bottomDigits: 1),
-          Operation.division => _engine.division(
-              dividendDigits: 3, divisorDigits: 1, withRemainder: false),
-          Operation.lcm => _engine.lcm(count: 2),
-        },
-        previous: previous,
-      );
-
-  void _newSet() => setState(() {
-        _questions = _generate(previous: {for (final q in _questions) q.key});
+  Future<void> _newSet() async {
+    if (_busy) return;
+    setState(() => _busy = true);
+    try {
+      final set = await widget.onNewSet();
+      if (!mounted) return;
+      setState(() {
+        _set = set;
         _showAnswers = false;
       });
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('Could not create: $e')));
+      }
+    }
+    if (mounted) setState(() => _busy = false);
+  }
 
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(
-          title: Text('${widget.group.name} • ${_operation.label}'),
+          title: Text('${_set.groupName} • ${_set.operation.label}'),
           actions: [
             IconButton(
                 onPressed: _newSet,
@@ -54,30 +51,22 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
         ),
         body: Column(
           children: [
-            Wrap(
-              spacing: 8,
-              children: [
-                for (final op in widget.group.operations)
-                  ChoiceChip(
-                    label: Text(op.label),
-                    selected: op == _operation,
-                    onSelected: (_) => setState(() {
-                      _operation = op;
-                      _questions = _generate();
-                      _showAnswers = false;
-                    }),
-                  ),
-              ],
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+              child: Text(
+                  '${_set.createdAt.day}/${_set.createdAt.month}/${_set.createdAt.year}'
+                  ' • ${_set.typeLabel}',
+                  textAlign: TextAlign.center),
             ),
             Expanded(
               child: GridView.builder(
                 padding: const EdgeInsets.all(12),
                 gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
                   maxCrossAxisExtent: 220,
-                  mainAxisExtent: 190,
+                  mainAxisExtent: 220,
                 ),
-                itemCount: _questions.length,
-                itemBuilder: (_, i) => _card(i, _questions[i]),
+                itemCount: _set.questions.length,
+                itemBuilder: (_, i) => _card(i, _set.questions[i]),
               ),
             ),
             SafeArea(
