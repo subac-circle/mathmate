@@ -25,7 +25,7 @@ jobs:
             sed -i 's/android:label="mathmate"/android:label="MathMate"/' android/app/src/main/AndroidManifest.xml
           fi
       - name: App icon
-        run: cp -r branding/res/. android/app/src/main/res/
+        run: cp -r assets/icon/res/. android/app/src/main/res/
       - run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev
       - run: flutter pub get
       - run: flutter analyze --no-fatal-infos

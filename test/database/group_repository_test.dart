@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mathmate/data/models/exercise_settings.dart';
 import 'package:mathmate/data/models/math_group.dart';
 import 'package:mathmate/data/repositories/group_repository.dart';
 import 'package:mathmate/services/math_engine/math_engine.dart';
@@ -19,12 +20,15 @@ void main() {
     await repo.save(const MathGroup(
         name: 'Group A',
         className: 'Fasalka 4aad',
-        operations: [Operation.addition, Operation.lcm]));
+        operations: [Operation.addition, Operation.lcm],
+        settings: ExerciseSettings({'addCarry': 0, 'addDigits': 5})));
     await repo.close();
 
     repo = open();
     final saved = (await repo.all()).single;
     expect(saved.operations, [Operation.addition, Operation.lcm]);
+    expect(saved.settings['addDigits'], 5);
+    expect(saved.settings['addCarry'], 0);
 
     await repo.save(MathGroup(
         id: saved.id,

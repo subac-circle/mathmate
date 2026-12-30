@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../data/models/exercise_settings.dart';
 import '../../data/models/math_group.dart';
-import '../../data/models/op_settings.dart';
 import '../../data/repositories/group_repository.dart';
 import '../../services/math_engine/math_engine.dart';
-import '../generator/settings_editor.dart';
+import 'operation_settings.dart';
 
 class GroupFormScreen extends StatefulWidget {
   const GroupFormScreen({super.key, required this.repository, this.group});
@@ -25,11 +25,14 @@ class _GroupFormScreenState extends State<GroupFormScreen> {
     ...?widget.group?.operations,
     if (widget.group == null) Operation.addition,
   };
-  late int _count = widget.group?.questionCount ?? 10;
-  late final Map<Operation, OpSettings> _settings = {
-    ...?widget.group?.settings,
-  };
   bool _saving = false;
+  late ExerciseSettings _settings =
+      ExerciseSettings({
+    ...?widget.group?.settings.values,
+    if (widget.group != null)
+      for (final op in Operation.values)
+        'n_${op.name}': widget.group!.countFor(op),
+  });
 
   @override
   void dispose() {
@@ -40,6 +43,14 @@ class _GroupFormScreenState extends State<GroupFormScreen> {
 
   Future<void> _save() async {
     if (!_form.currentState!.validate() || _operations.isEmpty) return;
+    for (final op in _operations) {
+      final error = _settings.error(op);
+      if (error != null) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('${op.label}: $error')));
+        return;
+      }
+    }
     setState(() => _saving = true);
     try {
       await widget.repository.save(MathGroup(
@@ -47,7 +58,7 @@ class _GroupFormScreenState extends State<GroupFormScreen> {
         name: _name.text.trim(),
         className: _class.text.trim(),
         operations: Operation.values.where(_operations.contains).toList(),
-        questionCount: _count,
+        questionCount: widget.group?.questionCount ?? 10,
         settings: _settings,
       ));
       if (mounted) Navigator.pop(context);
@@ -67,9 +78,11 @@ class _GroupFormScreenState extends State<GroupFormScreen> {
         appBar: AppBar(title: const Text('Group Settings')),
         body: Form(
           key: _form,
-          child: ListView(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.all(16),
-            children: [
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
               TextFormField(
                 controller: _name,
                 validator: _required,
@@ -99,31 +112,16 @@ class _GroupFormScreenState extends State<GroupFormScreen> {
               if (_operations.isEmpty)
                 const Text('Select at least one operation',
                     style: TextStyle(color: AppColors.coral)),
-              for (final op in Operation.values.where(_operations.contains))
-                ExpansionTile(
-                  key: ValueKey(op),
-                  tilePadding: EdgeInsets.zero,
-                  title: Text('${op.label} settings'),
-                  subtitle: Text(
-                      (_settings[op] ?? OpSettings.defaults(op)).typeLabel(op)),
-                  children: [
-                    SettingsEditor(
-                      operation: op,
-                      settings: _settings[op] ?? OpSettings.defaults(op),
-                      onChanged: (s) => setState(() => _settings[op] = s),
-                    ),
-                  ],
-                ),
+              for (final op in Operation.values)
+                if (_operations.contains(op))
+                  OperationSettings(
+                    key: ValueKey(op),
+                    operation: op,
+                    settings: _settings,
+                    onChanged: (k, v) =>
+                        setState(() => _settings = _settings.set(k, v)),
+                  ),
               const SizedBox(height: 20),
-              Text('Number of Questions: $_count'),
-              Slider(
-                value: _count.toDouble(),
-                min: 1,
-                max: 200,
-                divisions: 199,
-                label: '$_count',
-                onChanged: (v) => setState(() => _count = v.round()),
-              ),
               FilledButton(
                 style: FilledButton.styleFrom(
                     backgroundColor: AppColors.coral),
@@ -134,7 +132,8 @@ class _GroupFormScreenState extends State<GroupFormScreen> {
                 onPressed: () => Navigator.pop(context),
                 child: const Text('Cancel'),
               ),
-            ],
+              ],
+            ),
           ),
         ),
       );

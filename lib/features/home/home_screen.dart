@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_theme.dart';
 import '../../data/models/math_group.dart';
 import '../../data/repositories/group_repository.dart';
-import '../generator/generate_screen.dart';
+import '../exercises/exercise_screen.dart';
 import '../groups/group_form_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -57,7 +57,20 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('MathMate')),
+        appBar: AppBar(
+          title: const Text.rich(
+            TextSpan(text: 'Math', children: [
+              TextSpan(text: 'Mate', style: TextStyle(color: AppColors.coral)),
+            ]),
+            style: TextStyle(fontWeight: FontWeight.w900),
+          ),
+          actions: [
+            Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: Image.asset('assets/icon/logo.png', width: 36),
+            ),
+          ],
+        ),
         body: FutureBuilder<List<MathGroup>>(
           future: _groups,
           builder: (context, snapshot) {
@@ -102,15 +115,10 @@ class _HomeScreenState extends State<HomeScreen> {
         title: Text(group.name,
             style: const TextStyle(fontWeight: FontWeight.bold)),
         subtitle: Text('${group.className}\n'
-            '${group.operations.map((o) => o.symbol).join(', ')}'
-            ' • ${group.questionCount} Questions'),
-        onTap: () async {
-          await Navigator.of(context).push(MaterialPageRoute<void>(
-            builder: (_) =>
-                GenerateScreen(repository: _repository, group: group),
-          ));
-          if (mounted) _reload();
-        },
+            '${group.operations.map((o) => '${o.symbol}: ${group.countFor(o)}').join(', ')}'),
+        onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+          builder: (_) => ExerciseScreen(group: group, repository: _repository),
+        )),
         trailing: PopupMenuButton<String>(
           onSelected: (v) => v == 'edit' ? _edit(group) : _delete(group),
           itemBuilder: (_) => const [

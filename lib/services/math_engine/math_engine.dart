@@ -77,7 +77,7 @@ class MathEngine {
   }
 
   Question addition({required int digits, required bool carrying}) {
-    _require(digits >= 1 && digits <= 6, 'digits must be 1-6');
+    _require(digits >= 1 && digits <= 9, 'digits must be 1-9');
     var a = 0;
     var b = 0;
     if (carrying) {
@@ -98,7 +98,7 @@ class MathEngine {
   }
 
   Question subtraction({required int digits, required bool borrowing}) {
-    _require(digits >= 1 && digits <= 6, 'digits must be 1-6');
+    _require(digits >= 1 && digits <= 9, 'digits must be 1-9');
     _require(!borrowing || digits >= 2, 'borrowing needs 2 or more digits');
     var a = 0;
     var b = 0;
@@ -125,8 +125,8 @@ class MathEngine {
     int minDigit = 1,
     int maxDigit = 9,
   }) {
-    _require(topDigits >= 1 && topDigits <= 3, 'top digits must be 1-3');
-    _require(bottomDigits >= 1 && bottomDigits <= 3, 'bottom digits must be 1-3');
+    _require(topDigits >= 1 && topDigits <= 9, 'top digits must be 1-9');
+    _require(bottomDigits >= 1 && bottomDigits <= 9, 'bottom digits must be 1-9');
     _require(minDigit >= 1 && maxDigit <= 9 && minDigit <= maxDigit,
         'multiplier range must be inside 1-9');
     final a = _number(topDigits);
@@ -144,7 +144,7 @@ class MathEngine {
   }) {
     _require(divisorDigits >= 1 && divisorDigits <= dividendDigits,
         'divisor cannot have more digits than dividend');
-    _require(dividendDigits <= 6, 'dividend digits must be 1-6');
+    _require(dividendDigits <= 9, 'dividend digits must be 1-9');
     final low = _low(dividendDigits);
     final high = _high(dividendDigits);
     while (true) {
@@ -154,7 +154,7 @@ class MathEngine {
         n = _between(low, high);
         if (n < d || n % d == 0) continue;
       } else {
-        final minQ = max(1, (low + d - 1) ~/ d);
+        final minQ = max(2, (low + d - 1) ~/ d);
         final maxQ = high ~/ d;
         if (minQ > maxQ) continue;
         n = d * _between(minQ, maxQ);
@@ -163,13 +163,19 @@ class MathEngine {
     }
   }
 
-  Question lcm({required int count, int min = 2, int max = 20}) {
+  /// [parity]: 0 = any, 1 = even (dhaban), 2 = odd (kisi).
+  Question lcm({required int count, int min = 2, int max = 20, int parity = 0}) {
     _require(count >= 2 && count <= 4, 'count must be 2-4');
     _require(min >= 1 && max <= 1000 && max - min + 1 >= count,
         'invalid number range');
+    final pool = [
+      for (var n = min; n <= max; n++)
+        if (parity == 0 || n % 2 == (parity == 1 ? 0 : 1)) n,
+    ];
+    _require(pool.length >= count, 'not enough numbers in range');
     final numbers = <int>{};
     while (numbers.length < count) {
-      numbers.add(_between(min, max));
+      numbers.add(pool[_random.nextInt(pool.length)]);
     }
     final list = numbers.toList();
     return Question(Operation.lcm, list, lcmOf(list));

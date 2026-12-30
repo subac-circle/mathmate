@@ -79,6 +79,23 @@ void main() {
     }
   });
 
+  test('large formats and LCM parity', () {
+    for (var i = 0; i < 50; i++) {
+      final m = engine.multiplication(topDigits: 9, bottomDigits: 9);
+      expect(m.answer, m.operands[0] * m.operands[1]);
+      for (final remainder in [true, false]) {
+        final d = engine.division(
+            dividendDigits: 9, divisorDigits: 9, withRemainder: remainder);
+        expect(d.answer * d.operands[1] + d.remainder, d.operands[0]);
+        expect(d.remainder > 0, remainder);
+      }
+      for (final parity in [1, 2]) {
+        final q = engine.lcm(count: 3, parity: parity);
+        expect(q.operands.every((n) => n % 2 == parity - 1), isTrue);
+      }
+    }
+  });
+
   test('known values', () {
     expect(const Question(Operation.subtraction, [67, 48], 67 - 48).answerText,
         '67 − 48 = 19');

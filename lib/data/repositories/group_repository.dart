@@ -1,6 +1,9 @@
+import 'dart:convert';
+
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
+import '../../services/math_engine/math_engine.dart';
 import '../models/math_group.dart';
 
 class GroupRepository {
@@ -12,7 +15,7 @@ class GroupRepository {
   final String? _path;
   Future<Database>? _db;
 
-  Future<Database> get database => _db ??= _open();
+  Future<Database> get _database => _db ??= _open();
 
   Future<Database> _open() async {
     final factory = _factory ?? databaseFactory;
@@ -21,62 +24,37 @@ class GroupRepository {
     return factory.openDatabase(
       path,
       options: OpenDatabaseOptions(
-        version: 2,
-        onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
-        onCreate: (db, version) async {
-          await db.execute('''
-            CREATE TABLE groups(
-              id INTEGER PRIMARY KEY AUTOINCREMENT,
-              name TEXT NOT NULL,
-              class_name TEXT NOT NULL,
-              operations TEXT NOT NULL,
-              question_count INTEGER NOT NULL,
-              settings TEXT NOT NULL DEFAULT '{}'
-            )''');
-          await _createExerciseTables(db);
-        },
+        version: 3,
         onUpgrade: (db, from, to) async {
           if (from < 2) {
             await db.execute(
                 "ALTER TABLE groups ADD COLUMN settings TEXT NOT NULL DEFAULT '{}'");
-            await _createExerciseTables(db);
+          }
+          if (from < 3) {
+            await db.execute('ALTER TABLE groups ADD COLUMN last_set TEXT');
           }
         },
+        onCreate: (db, version) => db.execute('''
+          CREATE TABLE groups(
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL,
+            class_name TEXT NOT NULL,
+            operations TEXT NOT NULL,
+            question_count INTEGER NOT NULL,
+            settings TEXT NOT NULL DEFAULT '{}',
+            last_set TEXT
+          )'''),
       ),
     );
   }
 
-  // Sets keep the group name and have no link to groups, so history survives
-  // when a group is deleted.
-  static Future<void> _createExerciseTables(Database db) async {
-    await db.execute('''
-      CREATE TABLE exercise_sets(
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        group_id INTEGER NOT NULL,
-        group_name TEXT NOT NULL,
-        operation TEXT NOT NULL,
-        type_label TEXT NOT NULL,
-        created_at INTEGER NOT NULL
-      )''');
-    await db.execute('''
-      CREATE TABLE questions(
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        set_id INTEGER NOT NULL
-          REFERENCES exercise_sets(id) ON DELETE CASCADE,
-        position INTEGER NOT NULL,
-        operands TEXT NOT NULL,
-        answer INTEGER NOT NULL,
-        remainder INTEGER NOT NULL
-      )''');
-  }
-
   Future<List<MathGroup>> all() async {
-    final rows = await (await database).query('groups', orderBy: 'id');
+    final rows = await (await _database).query('groups', orderBy: 'id');
     return rows.map(MathGroup.fromMap).toList();
   }
 
   Future<void> save(MathGroup group) async {
-    final db = await database;
+    final db = await _database;
     if (group.id == null) {
       await db.insert('groups', group.toMap());
     } else {
@@ -86,8 +64,29 @@ class GroupRepository {
   }
 
   Future<void> delete(int id) async {
-    await (await database)
+    await (await _database)
         .delete('groups', where: 'id = ?', whereArgs: [id]);
+  }
+
+  Future<void> saveSet(int id, List<Question> set) async {
+    final json = jsonEncode([
+      for (final q in set)
+        [q.operation.name, q.operands, q.answer, q.remainder],
+    ]);
+    await (await _database).update('groups', {'last_set': json},
+        where: 'id = ?', whereArgs: [id]);
+  }
+
+  Future<List<Question>?> loadSet(int id) async {
+    final rows = await (await _database)
+        .query('groups', where: 'id = ?', whereArgs: [id]);
+    final json = rows.isEmpty ? null : rows.first['last_set'] as String?;
+    if (json == null) return null;
+    return [
+      for (final r in jsonDecode(json) as List)
+        Question(Operation.values.byName(r[0] as String),
+            List<int>.from(r[1] as List), r[2] as int, r[3] as int),
+    ];
   }
 
   Future<void> close() async {
