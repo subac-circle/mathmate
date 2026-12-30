@@ -1,0 +1,40 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mathmate/data/models/math_group.dart';
+import 'package:mathmate/data/repositories/group_repository.dart';
+import 'package:mathmate/services/math_engine/math_engine.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+void main() {
+  sqfliteFfiInit();
+
+  test('groups persist after reopening, update and delete', () async {
+    final dir = await Directory.systemTemp.createTemp('mathmate');
+    addTearDown(() => dir.delete(recursive: true));
+    GroupRepository open() => GroupRepository(
+        factory: databaseFactoryFfi, path: '${dir.path}/test.db');
+
+    var repo = open();
+    await repo.save(const MathGroup(
+        name: 'Group A',
+        className: 'Fasalka 4aad',
+        operations: [Operation.addition, Operation.lcm]));
+    await repo.close();
+
+    repo = open();
+    final saved = (await repo.all()).single;
+    expect(saved.operations, [Operation.addition, Operation.lcm]);
+
+    await repo.save(MathGroup(
+        id: saved.id,
+        name: 'Group B',
+        className: saved.className,
+        operations: saved.operations));
+    expect((await repo.all()).single.name, 'Group B');
+
+    await repo.delete(saved.id!);
+    expect(await repo.all(), isEmpty);
+    await repo.close();
+  });
+}
