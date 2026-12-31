@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
 
+import '../../core/settings/app_prefs.dart';
 import '../../core/theme/app_theme.dart';
 import '../../data/models/math_group.dart';
+import '../../data/models/saved_set.dart';
 import '../../data/repositories/group_repository.dart';
 import '../../services/math_engine/math_engine.dart';
+import 'changing_dialog.dart';
+import 'worksheet.dart';
 
 /// Offers a new set or the last saved one, then shows the worksheet.
 class ExerciseScreen extends StatefulWidget {
@@ -19,8 +23,14 @@ class ExerciseScreen extends StatefulWidget {
 
 class _ExerciseScreenState extends State<ExerciseScreen> {
   final _engine = MathEngine();
-  List<Question>? _questions, _last;
-  bool _showAnswers = false;
+
+  /// Saved sets of this group, oldest first.
+  List<List<Question>> _sets = [];
+
+  /// Position of the set on screen, or null on the start page.
+  int? _index;
+  bool _loading = true;
+  bool _busy = false;
 
   @override
   void initState() {
@@ -30,11 +40,19 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
 
   Future<void> _load() async {
     try {
-      final last = await widget.repository.loadSet(widget.group.id!);
-      if (mounted) setState(() => _last = last);
+      final id = widget.group.id!;
+      final history = await widget.repository.history(groupId: id);
+      var sets = [for (final s in history.reversed) s.questions];
+      if (sets.isEmpty) {
+        // A set saved before the app kept a history.
+        final last = await widget.repository.loadSet(id);
+        if (last != null) sets = [last];
+      }
+      if (mounted) setState(() => _sets = sets);
     } catch (e) {
-      _tell('Could not load: $e');
+      _tell('${tr('Lama soo qaadi karo', 'Could not load')}: $e');
     }
+    if (mounted) setState(() => _loading = false);
   }
 
   void _tell(String text) {
@@ -44,79 +62,58 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
   }
 
   Future<void> _newSet() async {
-    final previous = {for (final q in _questions ?? _last ?? []) q.key};
+    final previous = <String>{
+      if (_sets.isNotEmpty)
+        for (final q in _sets[_index ?? _sets.length - 1]) q.key,
+    };
     final settings = widget.group.settings;
     final set = <Question>[];
-    for (final op in widget.group.operations) {
-      for (var part = 1; part <= settings.parts(op); part++) {
-        set.addAll(_engine.generateSet(
-          part == 1
-              ? widget.group.countFor(op)
-              : settings['n_${op.name}$part'],
-          () => settings.generate(_engine, op, part),
-          previous: {...previous.cast<String>(), for (final q in set) q.key},
-        ));
+    try {
+      for (final op in widget.group.operations) {
+        for (var part = 1; part <= settings.parts(op); part++) {
+          set.addAll(_engine.generateSet(
+            part == 1
+                ? widget.group.countFor(op)
+                : settings['n_${op.name}$part'],
+            () => settings.generate(_engine, op, part),
+            previous: {...previous, for (final q in set) q.key},
+          ));
+        }
       }
+    } on ArgumentError catch (e) {
+      _tell('${e.message}');
+      return;
     }
     setState(() {
-      _questions = set;
-      _showAnswers = false;
+      _sets = [..._sets, set];
+      _index = _sets.length - 1;
     });
     try {
-      await widget.repository.saveSet(widget.group.id!, set);
+      await widget.repository.saveSet(widget.group, set);
     } catch (e) {
-      _tell('Could not save: $e');
+      _tell('${tr('Lama kaydin karo', 'Could not save')}: $e');
     }
+  }
+
+  Future<void> _refresh() async {
+    if (_busy) return;
+    _busy = true;
+    final go = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const ChangingDialog(),
+    );
+    if (go == true && mounted) await _newSet();
+    _busy = false;
   }
 
   void _openLast() {
-    final saved = {for (final q in _last!) q.operation};
-    setState(() => _questions = _last);
-    if (widget.group.operations.any((op) => !saved.contains(op))) {
-      _tell('Set-kan waa mid hore. Taabo ↻ si aad u hesho dhammaan hawlaha.');
+    setState(() => _index = _sets.length - 1);
+    final shown = {for (final q in _sets.last) q.operation};
+    if (widget.group.operations.any((op) => !shown.contains(op))) {
+      _tell(tr('Set-kan waa mid hore. Taabo ↻ si aad u hesho dhammaan hawlaha.',
+          'This is an older set. Tap ↻ to get every operation.'));
     }
-  }
-
-  /// Heading of the section a question belongs to.
-  String _title(Question q) {
-    if (q.operation != Operation.division) return q.operation.label;
-    final [n, d] = q.operands;
-    return 'Division: ${'$n'.length} godle ÷ ${'$d'.length} godle';
-  }
-
-  List<Widget> _sections(List<Question> questions) {
-    final sections = <String, List<int>>{};
-    for (var i = 0; i < questions.length; i++) {
-      sections.putIfAbsent(_title(questions[i]), () => []).add(i);
-    }
-    return [
-      for (final section in sections.entries) ...[
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-            child: Text(section.key,
-                style: const TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.blue)),
-          ),
-        ),
-        SliverPadding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          sliver: SliverGrid.builder(
-            gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-              maxCrossAxisExtent: 220,
-              mainAxisExtent: 190,
-            ),
-            itemCount: section.value.length,
-            itemBuilder: (_, i) {
-              final index = section.value[i];
-              return _card(index, questions[index]);
-            },
-          ),
-        ),
-      ],
-    ];
   }
 
   Widget _start() => Center(
@@ -130,19 +127,17 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
                 style: FilledButton.styleFrom(
                     backgroundColor: AppColors.coral,
                     minimumSize: const Size.fromHeight(90)),
-                onPressed: _newSet,
+                onPressed: _loading ? null : _newSet,
                 icon: const Icon(Icons.auto_awesome),
-                label: const Text('Generate Exercises'),
+                label: Text(tr('Samee Xisaab', 'Generate Exercises')),
               ),
               const SizedBox(height: 16),
               FilledButton.icon(
                 style: FilledButton.styleFrom(
                     minimumSize: const Size.fromHeight(90)),
-                onPressed: _last == null
-                    ? null
-                    : _openLast,
+                onPressed: _sets.isEmpty ? null : _openLast,
                 icon: const Icon(Icons.history),
-                label: const Text('Open Last Set'),
+                label: Text(tr('Fur Tii Ugu Dambeysay', 'Open Last Set')),
               ),
             ],
           ),
@@ -151,91 +146,39 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final questions = _questions;
+    final index = _index;
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.group.name),
+        title: Text(index == null
+            ? widget.group.name
+            : '${widget.group.name}  ${index + 1}/${_sets.length}'),
         actions: [
-          if (questions != null)
+          if (index != null) ...[
             IconButton(
-                onPressed: _newSet,
-                tooltip: 'New Set',
+                onPressed:
+                    index > 0 ? () => setState(() => _index = index - 1) : null,
+                color: Colors.white,
+                disabledColor: Colors.white38,
+                tooltip: tr('Tii hore', 'Previous set'),
+                icon: const Icon(Icons.undo)),
+            IconButton(
+                onPressed: index < _sets.length - 1
+                    ? () => setState(() => _index = index + 1)
+                    : null,
+                color: Colors.white,
+                disabledColor: Colors.white38,
+                tooltip: tr('Tii xigtay', 'Next set'),
+                icon: const Icon(Icons.redo)),
+            IconButton(
+                onPressed: _refresh,
+                tooltip: tr('Xisaab cusub', 'New set'),
                 icon: const Icon(Icons.refresh)),
+          ],
         ],
       ),
-      body: questions == null
+      body: index == null
           ? _start()
-          : Column(
-              children: [
-                Expanded(
-                  child: CustomScrollView(slivers: _sections(questions)),
-                ),
-                SafeArea(
-                  top: false,
-                  child: Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: FilledButton.icon(
-                      onPressed: () =>
-                          setState(() => _showAnswers = !_showAnswers),
-                      icon: Icon(_showAnswers
-                          ? Icons.visibility_off
-                          : Icons.visibility),
-                      label: Text(
-                          _showAnswers ? 'Hide Answers' : 'Show Answers'),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-    );
-  }
-
-  Widget _card(int index, Question q) {
-    final top = q.operation == Operation.lcm
-        ? 'LCM\n${q.operands.join(', ')}'
-        : '${q.operands[0]}\n${q.operation.symbol} ${q.operands[1]}';
-    final rest = q.remainder == 0 ? '' : ' R ${q.remainder}';
-    return Card(
-      color: Colors.white,
-      child: Padding(
-        padding: const EdgeInsets.all(8),
-        child: Column(
-          children: [
-            Align(
-              alignment: Alignment.centerLeft,
-              child: Text('Q${index + 1}',
-                  style: const TextStyle(
-                      color: AppColors.blue, fontWeight: FontWeight.bold)),
-            ),
-            Expanded(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: IntrinsicWidth(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(top,
-                          textAlign: TextAlign.right,
-                          style: const TextStyle(
-                              fontSize: 26, fontWeight: FontWeight.bold)),
-                      const Divider(color: AppColors.black, thickness: 2),
-                      SizedBox(
-                        height: 32,
-                        child: Text(
-                          _showAnswers ? '${q.answer}$rest' : '',
-                          textAlign: TextAlign.right,
-                          style: const TextStyle(
-                              fontSize: 24, color: AppColors.coral),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
+          : Worksheet(key: ValueKey(index), questions: _sets[index]),
     );
   }
 }

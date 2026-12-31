@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 
+import '../../core/settings/app_prefs.dart';
 import '../../core/theme/app_theme.dart';
 import '../../data/models/exercise_settings.dart';
 import '../../data/models/math_group.dart';
 import '../../data/repositories/group_repository.dart';
 import '../../services/math_engine/math_engine.dart';
+import '../exercises/worksheet.dart';
 import 'operation_settings.dart';
 
 class GroupFormScreen extends StatefulWidget {
@@ -47,7 +49,7 @@ class _GroupFormScreenState extends State<GroupFormScreen> {
       final error = _settings.error(op);
       if (error != null) {
         ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('${op.label}: $error')));
+            .showSnackBar(SnackBar(content: Text('${opName(op)}: $error')));
         return;
       }
     }
@@ -66,16 +68,17 @@ class _GroupFormScreenState extends State<GroupFormScreen> {
       if (!mounted) return;
       setState(() => _saving = false);
       ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Could not save: $e')));
+          .showSnackBar(SnackBar(content: Text('${tr('Lama kaydin karo', 'Could not save')}: $e')));
     }
   }
 
   String? _required(String? value) =>
-      (value ?? '').trim().isEmpty ? 'Required' : null;
+      (value ?? '').trim().isEmpty ? tr('Waa loo baahan yahay', 'Required') : null;
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Group Settings')),
+        appBar:
+            AppBar(title: Text(tr('Habaynta Kooxda', 'Group Settings'))),
         body: Form(
           key: _form,
           child: SingleChildScrollView(
@@ -86,23 +89,25 @@ class _GroupFormScreenState extends State<GroupFormScreen> {
               TextFormField(
                 controller: _name,
                 validator: _required,
-                decoration: const InputDecoration(labelText: 'Group name'),
+                decoration: InputDecoration(
+                    labelText: tr('Magaca kooxda', 'Group name')),
               ),
               TextFormField(
                 controller: _class,
                 validator: _required,
-                decoration: const InputDecoration(labelText: 'Class name'),
+                decoration: InputDecoration(
+                    labelText: tr('Magaca fasalka', 'Class name')),
               ),
               const SizedBox(height: 20),
-              const Text('Select Operations'),
+              Text(tr('Dooro hawlaha', 'Select Operations')),
               Wrap(
                 spacing: 8,
                 children: [
                   for (final op in Operation.values)
                     FilterChip(
                       label: Text(op == Operation.lcm
-                          ? op.label
-                          : '${op.symbol} ${op.label}'),
+                          ? opName(op)
+                          : '${op.symbol} ${opName(op)}'),
                       selected: _operations.contains(op),
                       onSelected: (on) => setState(() =>
                           on ? _operations.add(op) : _operations.remove(op)),
@@ -110,8 +115,10 @@ class _GroupFormScreenState extends State<GroupFormScreen> {
                 ],
               ),
               if (_operations.isEmpty)
-                const Text('Select at least one operation',
-                    style: TextStyle(color: AppColors.coral)),
+                Text(
+                    tr('Dooro ugu yaraan hal hawl',
+                        'Select at least one operation'),
+                    style: const TextStyle(color: AppColors.coral)),
               for (final op in Operation.values)
                 if (_operations.contains(op))
                   OperationSettings(
@@ -126,11 +133,13 @@ class _GroupFormScreenState extends State<GroupFormScreen> {
                 style: FilledButton.styleFrom(
                     backgroundColor: AppColors.coral),
                 onPressed: _saving ? null : _save,
-                child: Text(widget.group == null ? 'Save Group' : 'Update Group'),
+                child: Text(widget.group == null
+                    ? tr('Kaydi Kooxda', 'Save Group')
+                    : tr('Cusboonaysii', 'Update Group')),
               ),
               TextButton(
                 onPressed: () => Navigator.pop(context),
-                child: const Text('Cancel'),
+                child: Text(tr('Ka noqo', 'Cancel')),
               ),
               ],
             ),

@@ -1,3 +1,5 @@
+import '../../core/settings/app_prefs.dart';
+import '../../core/settings/app_prefs.dart';
 import '../../services/math_engine/math_engine.dart';
 
 /// Saved exercise options of one group. Switches are stored as 0 or 1.
@@ -33,45 +35,45 @@ class ExerciseSettings {
   String? error(Operation op) {
     bool digits(String key) => this[key] >= 1 && this[key] <= 9;
     final count = this['n_${op.name}'];
-    if (count < 1 || count > 100) return 'Su’aalaha: 1 ilaa 100';
+    if (count < 1 || count > 100) return tr('Su’aalaha: 1 ilaa 100', 'Questions: 1 to 100');
     switch (op) {
       case Operation.addition:
-        return digits('addDigits') ? null : 'Godka: 1 ilaa 9';
+        return digits('addDigits') ? null : tr('Godka: 1 ilaa 9', 'Digits: 1 to 9');
       case Operation.subtraction:
-        if (!digits('subDigits')) return 'Godka: 1 ilaa 9';
+        if (!digits('subDigits')) return tr('Godka: 1 ilaa 9', 'Digits: 1 to 9');
         return this['subBorrow'] == 1 && this['subDigits'] < 2
-            ? 'Daynsi wuxuu u baahan yahay ugu yaraan 2 godle'
+            ? tr('Daynsi wuxuu u baahan yahay ugu yaraan 2 godle', 'Borrowing needs at least 2 digits')
             : null;
       case Operation.multiplication:
-        if (!digits('mulTop') || !digits('mulBottom')) return 'Godka: 1 ilaa 9';
+        if (!digits('mulTop') || !digits('mulBottom')) return tr('Godka: 1 ilaa 9', 'Digits: 1 to 9');
         return digits('mulMin') &&
                 digits('mulMax') &&
                 this['mulMin'] <= this['mulMax']
             ? null
-            : 'Tirada hoose: 1 ilaa 9, yaraan ≤ weynaan';
+            : tr('Tirada hoose: 1 ilaa 9, yaraan ≤ weynaan', 'Multiplier: 1 to 9, from ≤ to');
       case Operation.division:
         for (var part = 1; part <= parts(op); part++) {
           final x = suffix(part);
           final n = this['n_division$x'];
-          if (n < 1 || n > 100) return 'Qaybta $part: su’aalaha 1 ilaa 100';
+          if (n < 1 || n > 100) return tr('Qaybta $part: su’aalaha 1 ilaa 100', 'Part $part: questions 1 to 100');
           if (!digits('divN$x') || !digits('divD$x')) {
-            return 'Qaybta $part: godka 1 ilaa 9';
+            return tr('Qaybta $part: godka 1 ilaa 9', 'Part $part: digits 1 to 9');
           }
           if (this['divD$x'] > this['divN$x']) {
-            return 'Qaybta $part: qeybiyuhu kama godad badnaan karo '
-                'tirada la qeybinayo';
+            return tr('Qaybta $part: qaybiyuhu kama godad badnaan karo tiradaas',
+                'Part $part: the divisor is longer than the dividend');
           }
         }
         return null;
       case Operation.lcm:
         final min = this['lcmMin'], max = this['lcmMax'];
-        if (min < 1 || max > 1000 || min > max) return 'Tirooyinka: 1 ilaa 1000';
+        if (min < 1 || max > 1000 || min > max) return tr('Tirooyinka: 1 ilaa 1000', 'Numbers: 1 to 1000');
         final parity = this['lcmParity'];
         var found = 0;
         for (var n = min; n <= max; n++) {
           if (parity == 0 || n % 2 == (parity == 1 ? 0 : 1)) found++;
         }
-        return found >= this['lcmCount'] ? null : 'Kala fogee yaraan iyo weynaan';
+        return found >= this['lcmCount'] ? null : tr('Kala fogee yaraan iyo weynaan', 'Widen the range');
     }
   }
 

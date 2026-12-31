@@ -1,9 +1,11 @@
+import '../core/settings/app_prefs.dart';
+
 BigInt _big(int v) => BigInt.from(v);
 
 class Frac {
   factory Frac(BigInt n, [BigInt? d]) {
     final b = d ?? BigInt.one;
-    if (b == BigInt.zero) throw const FormatException('Eber looma qaybin karo');
+    if (b == BigInt.zero) throw FormatException(tr('Eber looma qaybin karo', 'Cannot divide by zero'));
     final g = n.gcd(b) * (b.isNegative ? -BigInt.one : BigInt.one);
     return Frac._(n ~/ g, b ~/ g);
   }
@@ -33,16 +35,16 @@ double evaluate(String input) {
       .allMatches(input)
       .map((m) => m[0]!)
       .toList();
-  if (tokens.join() != input) throw const FormatException('Khalad');
+  if (tokens.join() != input) throw FormatException(tr('Khalad', 'Invalid input'));
   var i = 0;
   double number() {
-    if (i >= tokens.length) throw const FormatException('Khalad');
+    if (i >= tokens.length) throw FormatException(tr('Khalad', 'Invalid input'));
     if (tokens[i] == '−') {
       i++;
       return -number();
     }
     final n = double.tryParse(tokens[i++]);
-    if (n == null) throw const FormatException('Khalad');
+    if (n == null) throw FormatException(tr('Khalad', 'Invalid input'));
     return n;
   }
 
@@ -52,18 +54,18 @@ double evaluate(String input) {
       final op = tokens[i++];
       final r = number();
       if (op == '÷' && r == 0) {
-        throw const FormatException('Eber looma qaybin karo');
+        throw FormatException(tr('Eber looma qaybin karo', 'Cannot divide by zero'));
       }
       v = op == '×' ? v * r : v / r;
     }
     return v;
   }
 
-  if (tokens.isEmpty) throw const FormatException('Khalad');
+  if (tokens.isEmpty) throw FormatException(tr('Khalad', 'Invalid input'));
   var v = term();
   while (i < tokens.length) {
     final op = tokens[i++];
-    if (op != '+' && op != '−') throw const FormatException('Khalad');
+    if (op != '+' && op != '−') throw FormatException(tr('Khalad', 'Invalid input'));
     final r = term();
     v = op == '+' ? v + r : v - r;
   }
@@ -92,13 +94,13 @@ Poly _mul(Poly a, Poly b) {
       r[i + j] = r[i + j] + a[i] * b[j];
     }
   }
-  if (r.length > 13) throw const FormatException('Aad ayuu u weyn yahay');
+  if (r.length > 13) throw FormatException(tr('Aad ayuu u weyn yahay', 'Too large'));
   return _trim(r);
 }
 
 Poly parsePoly(String input) {
   final s = input.replaceAll(' ', '').replaceAll('−', '-').toLowerCase();
-  if (s.isEmpty || s.length > 60) throw const FormatException('Khalad');
+  if (s.isEmpty || s.length > 60) throw FormatException(tr('Khalad', 'Invalid input'));
   var i = 0;
   String peek() => i < s.length ? s[i] : '';
   String digits() {
@@ -106,7 +108,7 @@ Poly parsePoly(String input) {
     while (RegExp(r'\d').hasMatch(peek())) {
       i++;
     }
-    if (start == i) throw const FormatException('Khalad');
+    if (start == i) throw FormatException(tr('Khalad', 'Invalid input'));
     return s.substring(start, i);
   }
 
@@ -120,7 +122,7 @@ Poly parsePoly(String input) {
     if (peek() == '(') {
       i++;
       v = expr();
-      if (peek() != ')') throw const FormatException('Qaanso ayaa maqan');
+      if (peek() != ')') throw FormatException(tr('Qaanso ayaa maqan', 'Missing bracket'));
       i++;
     } else if (peek() == 'x') {
       i++;
@@ -131,7 +133,7 @@ Poly parsePoly(String input) {
     if (peek() == '^') {
       i++;
       final e = int.parse(digits());
-      if (e > 6) throw const FormatException('Jibbaarka ugu badan waa 6');
+      if (e > 6) throw FormatException(tr('Jibbaarka ugu badan waa 6', 'Highest power is 6'));
       final base = v;
       v = [Frac.of(1)];
       for (var k = 0; k < e; k++) {
@@ -151,7 +153,7 @@ Poly parsePoly(String input) {
         i++;
         final d = factor();
         if (d.length > 1) {
-          throw const FormatException('x looma qaybin karo halkan');
+          throw FormatException(tr('x looma qaybin karo halkan', 'Cannot divide by x here'));
         }
         v = _mul(v, [Frac.of(1) / d[0]]);
       } else if (peek() == 'x' || peek() == '(') {
@@ -172,7 +174,7 @@ Poly parsePoly(String input) {
     return v;
   };
   final result = expr();
-  if (i != s.length) throw const FormatException('Khalad');
+  if (i != s.length) throw FormatException(tr('Khalad', 'Invalid input'));
   return result;
 }
 
@@ -215,12 +217,12 @@ List<Frac>? _roots(Frac a, Frac b, Frac c) {
 
 List<List<Object>> solve(String input) {
   final sides = input.split('=');
-  if (sides.length != 2) throw const FormatException('Qor hal "="');
+  if (sides.length != 2) throw FormatException(tr('Qor hal "="', 'Write one "="'));
   final p = _add(parsePoly(sides[0]),
       _mul([Frac.of(-1)], parsePoly(sides[1])));
   if (p.length == 1) {
     return [
-      [p[0].isZero ? 'x kasta waa xal' : 'Xal ma leh']
+      [p[0].isZero ? tr('x kasta waa xal', 'Every x is a solution') : tr('Xal ma leh', 'No solution')]
     ];
   }
   if (p.length == 2) {
@@ -229,7 +231,7 @@ List<List<Object>> solve(String input) {
     ];
   }
   if (p.length > 3) {
-    throw const FormatException('Waxaa la xalliyaa ilaa x²');
+    throw FormatException(tr('Waxaa la xalliyaa ilaa x²', 'Solves up to x²'));
   }
   final a = p[2], b = p[1], c = p[0];
   final roots = _roots(a, b, c);
@@ -242,7 +244,7 @@ List<List<Object>> solve(String input) {
   final d = b * b - Frac.of(4) * a * c;
   if (d.n.isNegative) {
     return [
-      ['Xal dhab ah (real) ma leh']
+      [tr('Xal dhab ah (real) ma leh', 'No real solution')]
     ];
   }
   return [

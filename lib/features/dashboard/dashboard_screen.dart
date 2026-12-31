@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/settings/app_prefs.dart';
 import '../../core/theme/app_theme.dart';
 import '../calculator/calculator_screen.dart';
 import '../home/home_screen.dart';
@@ -12,15 +13,15 @@ class DashboardScreen extends StatelessWidget {
     void open(Widget page) => Navigator.of(context)
         .push(MaterialPageRoute<void>(builder: (_) => page));
     final items = <(IconData, String, VoidCallback)>[
-      (Icons.groups, 'My Groups', () => open(const HomeScreen())),
-      (Icons.calculate, 'Calculator', () => open(const CalculatorScreen())),
+      (Icons.groups, tr('Kooxahayga', 'My Groups'), () => open(const HomeScreen())),
+      (Icons.calculate, tr('Xisaabiye', 'Calculator'), () => open(const CalculatorScreen())),
       (
         Icons.info,
-        'About',
+        tr('Ku saabsan', 'About'),
         () => showAboutDialog(
             context: context,
             applicationName: 'MathMate',
-            applicationVersion: '0.3.0')
+            applicationVersion: '0.4.0')
       ),
     ];
     return Scaffold(
@@ -33,7 +34,7 @@ class DashboardScreen extends StatelessWidget {
           ),
           for (final (icon, label, tap) in items)
             ListTile(
-              leading: Icon(icon, color: AppColors.blue),
+              leading: Icon(icon, color: Theme.of(context).colorScheme.primary),
               title: Text(label),
               onTap: () {
                 Navigator.pop(context);
@@ -48,13 +49,14 @@ class DashboardScreen extends StatelessWidget {
         children: [
           for (final (icon, label, tap) in items)
             Card(
-              color: Colors.white,
               child: InkWell(
                 onTap: tap,
                 child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(icon, size: 56, color: AppColors.blue),
+                      Icon(icon,
+                          size: 56,
+                          color: Theme.of(context).colorScheme.primary),
                       Text(label,
                           style: const TextStyle(fontWeight: FontWeight.bold)),
                     ]),

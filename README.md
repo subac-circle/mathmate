@@ -12,8 +12,8 @@ Offline Flutter Android app that generates math exercises with answer keys.
 - Saved per-operation settings for each group, app icon and logo
 
 ## Next
-- Phase 3: generate page, saved exercise sets, answer key, history
-- Phase 4: PDF, printing, sharing, settings, design polish, permanent signing
+- PDF, printing, sharing, permanent signing
+
 
 ## Build
 Push to `main`, open **Actions → Build APK → latest run → Artifacts** and

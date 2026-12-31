@@ -7,18 +7,26 @@ class AppColors {
   static const black = Color(0xFF000000);
 }
 
-ThemeData buildTheme() {
+ThemeData buildTheme({bool dark = false}) {
   final shape = RoundedRectangleBorder(borderRadius: BorderRadius.circular(14));
   const size = Size.fromHeight(52);
+  final brightness = dark ? Brightness.dark : Brightness.light;
+  final background = dark ? const Color(0xFF121318) : AppColors.cream;
+  final card = dark ? const Color(0xFF1F212A) : Colors.white;
   return ThemeData(
     useMaterial3: true,
-    colorScheme: ColorScheme.fromSeed(seedColor: AppColors.blue).copyWith(
-      primary: AppColors.blue,
+    colorScheme: ColorScheme.fromSeed(
+            seedColor: AppColors.blue, brightness: brightness)
+        .copyWith(
+      // A lighter blue keeps text readable on the dark background.
+      primary: dark ? const Color(0xFF9DB1FF) : AppColors.blue,
       secondary: AppColors.coral,
-      surface: AppColors.cream,
-      onSurface: AppColors.black,
+      surface: background,
+      onSurface: dark ? Colors.white : AppColors.black,
     ),
-    scaffoldBackgroundColor: AppColors.cream,
+    scaffoldBackgroundColor: background,
+    cardTheme: CardThemeData(color: card),
+    navigationBarTheme: NavigationBarThemeData(backgroundColor: card),
     appBarTheme: const AppBarTheme(
       backgroundColor: AppColors.blue,
       foregroundColor: Colors.white,
@@ -28,7 +36,12 @@ ThemeData buildTheme() {
       ),
     ),
     filledButtonTheme: FilledButtonThemeData(
-      style: FilledButton.styleFrom(minimumSize: size, shape: shape),
+      style: FilledButton.styleFrom(
+        minimumSize: size,
+        shape: shape,
+        backgroundColor: AppColors.blue,
+        foregroundColor: Colors.white,
+      ),
     ),
   );
 }

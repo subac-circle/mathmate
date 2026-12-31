@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../../core/settings/app_prefs.dart';
 import '../../data/models/exercise_settings.dart';
 import '../../services/math_engine/math_engine.dart';
+import '../exercises/worksheet.dart';
 
 class OperationSettings extends StatelessWidget {
   const OperationSettings({
@@ -55,14 +57,17 @@ class OperationSettings extends StatelessWidget {
     final x = ExerciseSettings.suffix(part);
     return [
       const Divider(height: 24),
-      Text('Qaybta $part',
+      Text('${tr('Qaybta', 'Part')} $part',
           style: const TextStyle(fontWeight: FontWeight.bold)),
-      _numbers({'n_division$x': 'Imisa su’aal'}),
+      _numbers({'n_division$x': tr('Imisa su’aal', 'Questions')}),
       _numbers({
-        'divN$x': 'La qeybiye (godle)',
-        'divD$x': 'Qeybiye (godle)',
+        'divN$x': tr('La qaybiye (godle)', 'Dividend digits'),
+        'divD$x': tr('Qaybiye (godle)', 'Divisor digits'),
       }),
-      _choice('divRem$x', {1: 'Haraa leh', 0: 'Haraa la’aan'}),
+      _choice('divRem$x', {
+        1: tr('Haraa leh', 'Remainder'),
+        0: tr('Haraa la’aan', 'No remainder'),
+      }),
     ];
   }
 
@@ -70,39 +75,65 @@ class OperationSettings extends StatelessWidget {
   Widget build(BuildContext context) {
     final error = settings.error(operation);
     return Card(
-      color: Colors.white,
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(operation.label,
+            Text(opName(operation),
                 style: const TextStyle(fontWeight: FontWeight.bold)),
             if (operation != Operation.division)
-              _numbers({'n_${operation.name}': 'Imisa su’aal'}),
+              _numbers({'n_${operation.name}': tr('Imisa su’aal', 'Questions')}),
             ...switch (operation) {
               Operation.addition => [
-                  _choice('addCarry', {1: 'Qaadasho leh', 0: 'Qaadasho la’aan'}),
-                  _numbers({'addDigits': 'Imisa godle (1–9)'}),
+                  _choice('addCarry', {
+                    1: tr('Qaadasho leh', 'Carrying'),
+                    0: tr('Qaadasho la’aan', 'No carrying'),
+                  }),
+                  _numbers({'addDigits': tr('Imisa godle (1–9)', 'Digits (1–9)')}),
                 ],
               Operation.subtraction => [
-                  _choice('subBorrow', {1: 'Daynsi leh', 0: 'Daynsi la’aan'}),
-                  _numbers({'subDigits': 'Imisa godle (1–9)'}),
+                  _choice('subBorrow', {
+                    1: tr('Daynsi leh', 'Borrowing'),
+                    0: tr('Daynsi la’aan', 'No borrowing'),
+                  }),
+                  _numbers({'subDigits': tr('Imisa godle (1–9)', 'Digits (1–9)')}),
                 ],
               Operation.multiplication => [
-                  _numbers({'mulTop': 'Godka kore', 'mulBottom': 'Godka hoose'}),
+                  _numbers({
+                    'mulTop': tr('Godka kore', 'Top digits'),
+                    'mulBottom': tr('Godka hoose', 'Bottom digits'),
+                  }),
                   _numbers(
-                      {'mulMin': 'Hoose: laga bilaabo', 'mulMax': 'Ilaa'}),
+                      {
+                    'mulMin': tr('Hoose: laga bilaabo', 'Multiplier from'),
+                    'mulMax': tr('Ilaa', 'To'),
+                  }),
                 ],
               Operation.division => [
-                  _choice('divParts', {1: '1 qayb', 2: '2 qayb', 3: '3 qayb'}),
+                  _choice('divParts', {
+                    1: tr('1 qayb', '1 part'),
+                    2: tr('2 qayb', '2 parts'),
+                    3: tr('3 qayb', '3 parts'),
+                  }),
                   for (var part = 1; part <= settings.parts(operation); part++)
                     ..._divisionPart(part),
                 ],
               Operation.lcm => [
-                  _choice('lcmParity', {1: 'Dhaban', 2: 'Kisi', 0: 'Isku qas'}),
-                  _choice('lcmCount', {2: '2 tiro', 3: '3 tiro', 4: '4 tiro'}),
-                  _numbers({'lcmMin': 'Laga bilaabo', 'lcmMax': 'Ilaa'}),
+                  _choice('lcmParity', {
+                    1: tr('Dhaban', 'Even'),
+                    2: tr('Kisi', 'Odd'),
+                    0: tr('Isku qas', 'Mixed'),
+                  }),
+                  _choice('lcmCount', {
+                    2: tr('2 tiro', '2 numbers'),
+                    3: tr('3 tiro', '3 numbers'),
+                    4: tr('4 tiro', '4 numbers'),
+                  }),
+                  _numbers({
+                    'lcmMin': tr('Laga bilaabo', 'From'),
+                    'lcmMax': tr('Ilaa', 'To'),
+                  }),
                 ],
             },
             if (error != null)

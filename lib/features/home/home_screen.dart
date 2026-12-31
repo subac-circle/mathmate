@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/settings/app_prefs.dart';
 import '../../core/theme/app_theme.dart';
 import '../../data/models/math_group.dart';
 import '../../data/repositories/group_repository.dart';
@@ -14,7 +15,7 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  final _repository = GroupRepository();
+  final _repository = repository;
   late Future<List<MathGroup>> _groups = _repository.all();
 
   void _reload() => setState(() {
@@ -33,14 +34,14 @@ class _HomeScreenState extends State<HomeScreen> {
     final yes = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('Delete ${group.name}?'),
+        title: Text('${tr('Tirtir', 'Delete')} ${group.name}?'),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(context, false),
-              child: const Text('Cancel')),
+              child: Text(tr('Ka noqo', 'Cancel'))),
           TextButton(
               onPressed: () => Navigator.pop(context, true),
-              child: const Text('Delete')),
+              child: Text(tr('Tirtir', 'Delete'))),
         ],
       ),
     );
@@ -50,7 +51,7 @@ class _HomeScreenState extends State<HomeScreen> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Could not delete: $e')));
+          .showSnackBar(SnackBar(content: Text('${tr('Lama tirtiri karo', 'Could not delete')}: $e')));
     }
     if (mounted) _reload();
   }
@@ -75,7 +76,7 @@ class _HomeScreenState extends State<HomeScreen> {
           future: _groups,
           builder: (context, snapshot) {
             if (snapshot.hasError) {
-              return Center(child: Text('Database error: ${snapshot.error}'));
+              return Center(child: Text('${tr('Khalad database', 'Database error')}: ${snapshot.error}'));
             }
             final groups = snapshot.data;
             if (groups == null) {
@@ -84,7 +85,7 @@ class _HomeScreenState extends State<HomeScreen> {
             return ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                Text('My Groups (${groups.length})',
+                Text('${tr('Kooxahayga', 'My Groups')} (${groups.length})',
                     style: const TextStyle(
                         fontSize: 22, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 12),
@@ -93,7 +94,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 FilledButton.icon(
                   onPressed: _edit,
                   icon: const Icon(Icons.add),
-                  label: const Text('Add New Group'),
+                  label: Text(tr('Ku dar Koox Cusub', 'Add New Group')),
                 ),
               ],
             );
@@ -104,7 +105,6 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _card(MathGroup group, int index) {
     const colors = [AppColors.blue, AppColors.coral, AppColors.black];
     return Card(
-      color: Colors.white,
       child: ListTile(
         contentPadding: const EdgeInsets.fromLTRB(12, 8, 0, 8),
         leading: CircleAvatar(
@@ -121,9 +121,11 @@ class _HomeScreenState extends State<HomeScreen> {
         )),
         trailing: PopupMenuButton<String>(
           onSelected: (v) => v == 'edit' ? _edit(group) : _delete(group),
-          itemBuilder: (_) => const [
-            PopupMenuItem(value: 'edit', child: Text('Edit')),
-            PopupMenuItem(value: 'delete', child: Text('Delete')),
+          itemBuilder: (_) => [
+            PopupMenuItem(
+                value: 'edit', child: Text(tr('Wax ka beddel', 'Edit'))),
+            PopupMenuItem(
+                value: 'delete', child: Text(tr('Tirtir', 'Delete'))),
           ],
         ),
       ),

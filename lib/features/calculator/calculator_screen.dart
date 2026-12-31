@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/settings/app_prefs.dart';
 import '../../services/calculator.dart';
 import '../../services/math_engine/math_engine.dart';
 
@@ -21,7 +22,9 @@ class MathLine extends StatelessWidget {
               IntrinsicWidth(
                 child: Column(children: [
                   Text(p.top, style: style),
-                  Container(height: 2, color: Colors.black),
+                  Container(
+                      height: 2,
+                      color: Theme.of(context).colorScheme.onSurface),
                   Text(p.bottom, style: style),
                 ]),
               )
@@ -41,15 +44,15 @@ class CalculatorScreen extends StatelessWidget {
         length: 4,
         child: Scaffold(
           appBar: AppBar(
-            title: const Text('Calculator'),
-            bottom: const TabBar(
+            title: Text(tr('Xisaabiye', 'Calculator')),
+            bottom: TabBar(
               labelColor: Colors.white,
               unselectedLabelColor: Colors.white70,
               tabs: [
-                Tab(text: 'Basic'),
-                Tab(text: 'LCM'),
-                Tab(text: 'Fraction'),
-                Tab(text: 'Algebra'),
+                Tab(text: tr('Caadi', 'Basic')),
+                const Tab(text: 'LCM'),
+                Tab(text: tr('Jajab', 'Fraction')),
+                const Tab(text: 'Algebra'),
               ],
             ),
           ),
@@ -131,7 +134,7 @@ class _LcmState extends State<_Lcm> {
   @override
   Widget build(BuildContext context) =>
       ListView(padding: const EdgeInsets.all(16), children: [
-        _field(_c, 'Tirooyinka (tusaale 4 6 10)', TextInputType.text),
+        _field(_c, tr('Tirooyinka (tusaale 4 6 10)', 'Numbers (e.g. 4 6 10)'), TextInputType.text),
         const SizedBox(height: 12),
         FilledButton(
           onPressed: () => setState(() {
@@ -142,10 +145,10 @@ class _LcmState extends State<_Lcm> {
             _result = n.length < 2 ||
                     n.length > 4 ||
                     n.any((v) => v < 1 || v > 10000)
-                ? 'Geli 2–4 tiro (1–10000)'
+                ? tr('Geli 2–4 tiro (1–10000)', 'Enter 2–4 numbers (1–10000)')
                 : 'LCM = ${lcmOf(n)}';
           }),
-          child: const Text('Xisaabi'),
+          child: Text(tr('Xisaabi', 'Calculate')),
         ),
         MathLine([_result]),
       ]);
@@ -165,16 +168,16 @@ class _FractionState extends State<_Fraction> {
   Widget _input(int i) => SizedBox(
         width: 100,
         child: Column(children: [
-          _field(_c[i], 'Sare'),
-          const Divider(thickness: 2, color: Colors.black),
-          _field(_c[i + 1], 'Hoose'),
+          _field(_c[i], tr('Sare', 'Top')),
+          const Divider(thickness: 2),
+          _field(_c[i + 1], tr('Hoose', 'Bottom')),
         ]),
       );
 
   void _run() => setState(() {
         final v = _c.map((c) => BigInt.tryParse(c.text.trim())).toList();
         if (v.contains(null)) {
-          _result = ['Buuxi dhammaan godadka'];
+          _result = [tr('Buuxi dhammaan godadka', 'Fill in every box')];
           return;
         }
         try {
@@ -212,7 +215,7 @@ class _FractionState extends State<_Fraction> {
           _input(2),
         ]),
         const SizedBox(height: 12),
-        FilledButton(onPressed: _run, child: const Text('Xisaabi')),
+        FilledButton(onPressed: _run, child: Text(tr('Xisaabi', 'Calculate'))),
         MathLine(_result),
       ]);
 }
@@ -240,18 +243,18 @@ class _AlgebraState extends State<_Algebra> {
   @override
   Widget build(BuildContext context) =>
       ListView(padding: const EdgeInsets.all(16), children: [
-        _field(_c, 'Tusaale: x^2-5x+6=0 ama 2(x+3)',
+        _field(_c, tr('Tusaale: x^2-5x+6=0 ama 2(x+3)', 'e.g. x^2-5x+6=0 or 2(x+3)'),
             TextInputType.visiblePassword),
         const SizedBox(height: 12),
         Wrap(spacing: 8, alignment: WrapAlignment.center, children: [
           FilledButton.tonal(
               onPressed: () => _run((s) => [polyParts(parsePoly(s))]),
-              child: const Text('Simplify / Expand')),
+              child: Text(tr('Fududee', 'Simplify / Expand'))),
           FilledButton.tonal(
-              onPressed: () => _run(solve), child: const Text('Solve')),
+              onPressed: () => _run(solve), child: Text(tr('Xalli', 'Solve'))),
           FilledButton.tonal(
               onPressed: () => _run((s) => [factorize(s)]),
-              child: const Text('Factorize')),
+              child: Text(tr('Isir u kala saar', 'Factorize'))),
         ]),
         for (final line in _lines) MathLine(line),
       ]);

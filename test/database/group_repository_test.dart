@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mathmate/core/settings/app_prefs.dart';
 import 'package:mathmate/data/models/exercise_settings.dart';
 import 'package:mathmate/data/models/math_group.dart';
 import 'package:mathmate/data/repositories/group_repository.dart';
@@ -37,7 +38,20 @@ void main() {
         operations: saved.operations));
     expect((await repo.all()).single.name, 'Group B');
 
+    const question = Question(Operation.addition, [2, 3], 5);
+    await repo.saveSet(saved, [question]);
+    await repo.saveSet(saved, [question]);
+    await repo.savePrefs(const AppPrefs(somali: false, dark: true));
+    await repo.close();
+    repo = open();
+    final history = await repo.history(groupId: saved.id);
+    expect(history.length, 2);
+    expect(history.first.id, greaterThan(history.last.id));
+    expect(history.first.questions.single.answer, 5);
+    expect((await repo.loadPrefs()).dark, isTrue);
+
     await repo.delete(saved.id!);
+    expect((await repo.history()).length, 2);
     expect(await repo.all(), isEmpty);
     await repo.close();
   });
