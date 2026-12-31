@@ -4,6 +4,7 @@ import '../../core/settings/app_prefs.dart';
 import '../../core/theme/app_theme.dart';
 import '../calculator/calculator_screen.dart';
 import '../home/home_screen.dart';
+import '../students/students_screen.dart';
 
 class DashboardScreen extends StatelessWidget {
   const DashboardScreen({super.key});
@@ -15,13 +16,14 @@ class DashboardScreen extends StatelessWidget {
     final items = <(IconData, String, VoidCallback)>[
       (Icons.groups, tr('Kooxahayga', 'My Groups'), () => open(const HomeScreen())),
       (Icons.calculate, tr('Xisaabiye', 'Calculator'), () => open(const CalculatorScreen())),
+      (Icons.school, tr('Ardayda', 'Students'), () => open(const StudentsScreen())),
       (
         Icons.info,
         tr('Ku saabsan', 'About'),
         () => showAboutDialog(
             context: context,
             applicationName: 'MathMate',
-            applicationVersion: '0.4.0')
+            applicationVersion: '0.5.0')
       ),
     ];
     return Scaffold(
@@ -43,9 +45,23 @@ class DashboardScreen extends StatelessWidget {
             ),
         ]),
       ),
-      body: GridView.count(
+      body: ListView(padding: const EdgeInsets.all(16), children: [
+        Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+              color: const Color(0xFF14463C),
+              border: Border.all(color: const Color(0xFFB9824A), width: 6),
+              borderRadius: BorderRadius.circular(12)),
+          child: const Text('Math\nMade Easy!',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Colors.white, fontSize: 28)),
+        ),
+        const SizedBox(height: 12),
+        GridView.count(
         crossAxisCount: 2,
-        padding: const EdgeInsets.all(16),
+        childAspectRatio: 1.3,
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
         children: [
           for (final (icon, label, tap) in items)
             Card(
@@ -63,7 +79,16 @@ class DashboardScreen extends StatelessWidget {
               ),
             ),
         ],
-      ),
+        ),
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.rocket_launch, color: AppColors.coral),
+            title: Text(tr('Samee Xisaab Cusub', 'Generate New Exercises')),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => open(const HomeScreen()),
+          ),
+        ),
+      ]),
     );
   }
 }

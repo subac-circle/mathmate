@@ -5,7 +5,9 @@ enum Operation {
   subtraction('−', 'Subtraction'),
   multiplication('×', 'Multiplication'),
   division('÷', 'Division'),
-  lcm('LCM', 'LCM');
+  lcm('LCM', 'LCM'),
+  fraction('½', 'Fraction'),
+  algebra('x', 'Algebra');
 
   const Operation(this.symbol, this.label);
   final String symbol;
@@ -23,6 +25,15 @@ class Question {
   String get key => '${operation.name}:${operands.join(',')}';
 
   String get answerText {
+    if (operation == Operation.fraction) {
+      final [a, b, c, d, k] = operands;
+      final result = remainder == 1 ? '$answer' : '$answer/$remainder';
+      return '$a/$b ${'+−×÷'[k]} $c/$d = $result';
+    }
+    if (operation == Operation.algebra) {
+      final [a, b, c] = operands;
+      return '${a}x + $b = $c → x = $answer';
+    }
     final left = operation == Operation.lcm
         ? 'LCM(${operands.join(', ')})'
         : operands.join(' ${operation.symbol} ');
@@ -179,6 +190,34 @@ class MathEngine {
     }
     final list = numbers.toList();
     return Question(Operation.lcm, list, lcmOf(list));
+  }
+
+  /// [kind]: 0 +, 1 −, 2 ×, 3 ÷, 4 mixed. Operands: a, b, c, d, kind.
+  /// The answer is the numerator and the remainder is the denominator.
+  Question fraction({int kind = 4, int max = 9}) {
+    _require(max >= 2 && max <= 20, 'denominator must be 2-20');
+    final k = kind == 4 ? _random.nextInt(4) : kind;
+    var b = _between(2, max), d = _between(2, max);
+    var a = _between(1, b - 1), c = _between(1, d - 1);
+    if (k == 1 && a * d < c * b) {
+      (a, b, c, d) = (c, d, a, b);
+    }
+    final n = switch (k) {
+      0 => a * d + c * b,
+      1 => a * d - c * b,
+      2 => a * c,
+      _ => a * d,
+    };
+    final m = switch (k) { 2 => b * d, 3 => b * c, _ => b * d };
+    final g = gcd(n, m);
+    return Question(Operation.fraction, [a, b, c, d, k], n ~/ g, m ~/ g);
+  }
+
+  /// Linear equation ax + b = c with a whole-number solution.
+  Question algebra({int max = 12}) {
+    _require(max >= 2 && max <= 100, 'range must be 2-100');
+    final a = _between(2, 9), x = _between(1, max), b = _between(1, max);
+    return Question(Operation.algebra, [a, b, a * x + b], x);
   }
 
   /// Builds a set, skipping duplicates and [previous] keys where possible.

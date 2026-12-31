@@ -85,9 +85,15 @@ class _HomeScreenState extends State<HomeScreen> {
             return ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                Text('${tr('Kooxahayga', 'My Groups')} (${groups.length})',
-                    style: const TextStyle(
-                        fontSize: 22, fontWeight: FontWeight.bold)),
+                Card(
+                  child: ListTile(
+                    leading: const Icon(Icons.groups, size: 40),
+                    title: Text(tr('Wadarta Kooxaha', 'Total Groups')),
+                    trailing: Text('${groups.length}',
+                        style: const TextStyle(
+                            fontSize: 30, fontWeight: FontWeight.bold)),
+                  ),
+                ),
                 const SizedBox(height: 12),
                 for (var i = 0; i < groups.length; i++) _card(groups[i], i),
                 const SizedBox(height: 8),
@@ -104,8 +110,13 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _card(MathGroup group, int index) {
     const colors = [AppColors.blue, AppColors.coral, AppColors.black];
+    void open() => Navigator.of(context).push(MaterialPageRoute<void>(
+          builder: (_) =>
+              ExerciseScreen(group: group, repository: _repository),
+        ));
     return Card(
-      child: ListTile(
+      child: Column(children: [
+        ListTile(
         contentPadding: const EdgeInsets.fromLTRB(12, 8, 0, 8),
         leading: CircleAvatar(
           backgroundColor: colors[index % colors.length],
@@ -116,9 +127,7 @@ class _HomeScreenState extends State<HomeScreen> {
             style: const TextStyle(fontWeight: FontWeight.bold)),
         subtitle: Text('${group.className}\n'
             '${group.operations.map((o) => '${o.symbol}: ${group.totalFor(o)}').join(', ')}'),
-        onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
-          builder: (_) => ExerciseScreen(group: group, repository: _repository),
-        )),
+        onTap: open,
         trailing: PopupMenuButton<String>(
           onSelected: (v) => v == 'edit' ? _edit(group) : _delete(group),
           itemBuilder: (_) => [
@@ -128,7 +137,19 @@ class _HomeScreenState extends State<HomeScreen> {
                 value: 'delete', child: Text(tr('Tirtir', 'Delete'))),
           ],
         ),
-      ),
+        ),
+        OverflowBar(spacing: 12, children: [
+          FilledButton(
+              style: FilledButton.styleFrom(minimumSize: const Size(110, 40)),
+              onPressed: open,
+              child: Text(tr('Fur', 'Open'))),
+          OutlinedButton.icon(
+              onPressed: () => _edit(group),
+              icon: const Icon(Icons.edit),
+              label: Text(tr('Beddel', 'Edit'))),
+        ]),
+        const SizedBox(height: 8),
+      ]),
     );
   }
 }

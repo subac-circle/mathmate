@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../../core/settings/app_prefs.dart';
 import '../../core/theme/app_theme.dart';
+import '../../services/calculator.dart';
 import '../../services/math_engine/math_engine.dart';
+import '../calculator/calculator_screen.dart';
 
 /// Question cards in sections, with the Show Answers button.
 class Worksheet extends StatefulWidget {
@@ -62,6 +64,26 @@ class _WorksheetState extends State<Worksheet> {
     ];
   }
 
+  Widget _written(Question q) {
+    if (q.operation == Operation.algebra) {
+      final [a, b, c] = q.operands;
+      return Column(children: [
+        MathLine(['${a}x + $b = $c']),
+        MathLine([_showAnswers ? 'x = ${q.answer}' : '']),
+      ]);
+    }
+    final [a, b, c, d, k] = q.operands;
+    return Column(children: [
+      MathLine([Ratio('$a', '$b'), ' ${'+−×÷'[k]} ', Ratio('$c', '$d'), ' =']),
+      MathLine([
+        if (_showAnswers)
+          q.remainder == 1
+              ? '${q.answer}'
+              : Ratio('${q.answer}', '${q.remainder}'),
+      ]),
+    ]);
+  }
+
   Widget _card(int index, Question q) {
     final colors = Theme.of(context).colorScheme;
     final top = q.operation == Operation.lcm
@@ -82,7 +104,10 @@ class _WorksheetState extends State<Worksheet> {
             Expanded(
               child: FittedBox(
                 fit: BoxFit.scaleDown,
-                child: IntrinsicWidth(
+                child: q.operation == Operation.fraction ||
+                        q.operation == Operation.algebra
+                    ? _written(q)
+                    : IntrinsicWidth(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -139,4 +164,6 @@ String opName(Operation op) => switch (op) {
       Operation.multiplication => tr('Isku-dhufasho', 'Multiplication'),
       Operation.division => tr('Qaybin', 'Division'),
       Operation.lcm => 'LCM',
+      Operation.fraction => tr('Jajab', 'Fraction'),
+      Operation.algebra => tr('Aljebra', 'Algebra'),
     };

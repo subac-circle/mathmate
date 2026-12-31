@@ -33,9 +33,11 @@ class _SplashScreenState extends State<SplashScreen> {
 
   @override
   Widget build(BuildContext context) => const Scaffold(
-        body: Center(
+        body: CustomPaint(
+          painter: _Waves(),
+          child: SizedBox.expand(
           child: Column(
-            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Image(image: AssetImage('assets/icon/logo.png'), width: 180),
               SizedBox(height: 20),
@@ -58,5 +60,31 @@ class _SplashScreenState extends State<SplashScreen> {
             ],
           ),
         ),
-      );
+      ));
+}
+
+class _Waves extends CustomPainter {
+  const _Waves();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width, h = size.height;
+    Path top(double y) => Path()
+      ..lineTo(w, 0)
+      ..lineTo(w, y * .4)
+      ..quadraticBezierTo(w * .35, y * .4, 0, y)
+      ..close();
+    Path bottom(double y) => Path()
+      ..moveTo(0, h - y)
+      ..quadraticBezierTo(w * .35, h - y * .15, w, h - y * .55)
+      ..lineTo(w, h)
+      ..lineTo(0, h)
+      ..close();
+    canvas.drawPath(top(h * .2), Paint()..color = AppColors.blue);
+    canvas.drawPath(bottom(h * .17), Paint()..color = AppColors.coral);
+    canvas.drawPath(bottom(h * .13), Paint()..color = AppColors.blue);
+  }
+
+  @override
+  bool shouldRepaint(_Waves oldDelegate) => false;
 }

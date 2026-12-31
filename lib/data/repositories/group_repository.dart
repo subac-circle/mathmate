@@ -26,7 +26,7 @@ class GroupRepository {
     return factory.openDatabase(
       path,
       options: OpenDatabaseOptions(
-        version: 4,
+        version: 5,
         onUpgrade: (db, from, to) async {
           if (from < 2) {
             await db.execute(
@@ -36,6 +36,7 @@ class GroupRepository {
             await db.execute('ALTER TABLE groups ADD COLUMN last_set TEXT');
           }
           if (from < 4) await _createHistory(db);
+          if (from < 5) await db.execute(_studentsTable);
         },
         onCreate: (db, version) async {
           await db.execute('''
@@ -49,10 +50,32 @@ class GroupRepository {
               last_set TEXT
             )''');
           await _createHistory(db);
+          await db.execute(_studentsTable);
         },
       ),
     );
   }
+
+  static const _studentsTable = 'CREATE TABLE students('
+      'id INTEGER PRIMARY KEY AUTOINCREMENT, '
+      'name TEXT NOT NULL, level INTEGER NOT NULL)';
+
+  /// Weakest students first.
+  Future<List<Map<String, Object?>>> students() async =>
+      (await _database).query('students', orderBy: 'level, name');
+
+  Future<void> saveStudent(int? id, String name, int level) async {
+    final db = await _database;
+    final row = {'name': name, 'level': level};
+    if (id == null) {
+      await db.insert('students', row);
+    } else {
+      await db.update('students', row, where: 'id = ?', whereArgs: [id]);
+    }
+  }
+
+  Future<void> deleteStudent(int id) async =>
+      (await _database).delete('students', where: 'id = ?', whereArgs: [id]);
 
   // History keeps the group name and survives when a group is deleted.
   static Future<void> _createHistory(Database db) async {

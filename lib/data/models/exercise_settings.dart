@@ -6,6 +6,7 @@ class ExerciseSettings {
   const ExerciseSettings([this.values = const {}]);
 
   static const defaults = {
+    'n_fraction': 10, 'n_algebra': 10, 'fracOp': 4, 'fracMax': 9, 'algMax': 12,
     'n_addition': 10, 'n_subtraction': 10, 'n_multiplication': 10,
     'n_division': 10, 'n_lcm': 10,
     'addCarry': 1, 'addDigits': 3,
@@ -64,6 +65,14 @@ class ExerciseSettings {
           }
         }
         return null;
+      case Operation.fraction:
+        return this['fracMax'] >= 2 && this['fracMax'] <= 20
+            ? null
+            : tr('Hooseeye: 2 ilaa 20', 'Denominator: 2 to 20');
+      case Operation.algebra:
+        return this['algMax'] >= 2 && this['algMax'] <= 100
+            ? null
+            : tr('Tiro: 2 ilaa 100', 'Range: 2 to 100');
       case Operation.lcm:
         final min = this['lcmMin'], max = this['lcmMax'];
         if (min < 1 || max > 1000 || min > max) return tr('Tirooyinka: 1 ilaa 1000', 'Numbers: 1 to 1000');
@@ -96,5 +105,8 @@ class ExerciseSettings {
             min: this['lcmMin'],
             max: this['lcmMax'],
             parity: this['lcmParity']),
+        Operation.fraction =>
+          engine.fraction(kind: this['fracOp'], max: this['fracMax']),
+        Operation.algebra => engine.algebra(max: this['algMax']),
       };
 }

@@ -119,6 +119,14 @@ class OperationSettings extends StatelessWidget {
                   for (var part = 1; part <= settings.parts(operation); part++)
                     ..._divisionPart(part),
                 ],
+              Operation.fraction => [
+                  _choice('fracOp',
+                      {0: '+', 1: '−', 2: '×', 3: '÷', 4: tr('Qas', 'Mix')}),
+                  _numbers({'fracMax': tr('Hooseeyaha ugu weyn', 'Largest denominator')}),
+                ],
+              Operation.algebra => [
+                  _numbers({'algMax': tr('x ugu weyn', 'Largest x')}),
+                ],
               Operation.lcm => [
                   _choice('lcmParity', {
                     1: tr('Dhaban', 'Even'),
