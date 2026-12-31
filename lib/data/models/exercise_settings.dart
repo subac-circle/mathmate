@@ -1,5 +1,4 @@
 import '../../core/settings/app_prefs.dart';
-import '../../core/settings/app_prefs.dart';
 import '../../services/math_engine/math_engine.dart';
 
 /// Saved exercise options of one group. Switches are stored as 0 or 1.
