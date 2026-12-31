@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../../core/settings/app_prefs.dart';
 import '../../core/theme/app_theme.dart';
 import '../../data/models/math_group.dart';
-import '../../data/models/saved_set.dart';
 import '../../data/repositories/group_repository.dart';
 import '../../services/math_engine/math_engine.dart';
 import 'changing_dialog.dart';
