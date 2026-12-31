@@ -23,6 +23,15 @@ class MathGroup {
   int countFor(Operation op) =>
       settings.values['n_${op.name}'] ?? questionCount;
 
+  /// Questions of [op] across all of its parts.
+  int totalFor(Operation op) {
+    var total = countFor(op);
+    for (var part = 2; part <= settings.parts(op); part++) {
+      total += settings['n_${op.name}$part'];
+    }
+    return total;
+  }
+
   Map<String, Object?> toMap() => {
         if (id != null) 'id': id,
         'name': name,

@@ -45,14 +45,19 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
 
   Future<void> _newSet() async {
     final previous = {for (final q in _questions ?? _last ?? []) q.key};
-    final set = [
-      for (final op in widget.group.operations)
-        ..._engine.generateSet(
-          widget.group.countFor(op),
-          () => widget.group.settings.generate(_engine, op),
-          previous: previous.cast<String>(),
-        ),
-    ];
+    final settings = widget.group.settings;
+    final set = <Question>[];
+    for (final op in widget.group.operations) {
+      for (var part = 1; part <= settings.parts(op); part++) {
+        set.addAll(_engine.generateSet(
+          part == 1
+              ? widget.group.countFor(op)
+              : settings['n_${op.name}$part'],
+          () => settings.generate(_engine, op, part),
+          previous: {...previous.cast<String>(), for (final q in set) q.key},
+        ));
+      }
+    }
     setState(() {
       _questions = set;
       _showAnswers = false;
@@ -62,6 +67,56 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
     } catch (e) {
       _tell('Could not save: $e');
     }
+  }
+
+  void _openLast() {
+    final saved = {for (final q in _last!) q.operation};
+    setState(() => _questions = _last);
+    if (widget.group.operations.any((op) => !saved.contains(op))) {
+      _tell('Set-kan waa mid hore. Taabo ↻ si aad u hesho dhammaan hawlaha.');
+    }
+  }
+
+  /// Heading of the section a question belongs to.
+  String _title(Question q) {
+    if (q.operation != Operation.division) return q.operation.label;
+    final [n, d] = q.operands;
+    return 'Division: ${'$n'.length} godle ÷ ${'$d'.length} godle';
+  }
+
+  List<Widget> _sections(List<Question> questions) {
+    final sections = <String, List<int>>{};
+    for (var i = 0; i < questions.length; i++) {
+      sections.putIfAbsent(_title(questions[i]), () => []).add(i);
+    }
+    return [
+      for (final section in sections.entries) ...[
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+            child: Text(section.key,
+                style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.blue)),
+          ),
+        ),
+        SliverPadding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          sliver: SliverGrid.builder(
+            gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+              maxCrossAxisExtent: 220,
+              mainAxisExtent: 190,
+            ),
+            itemCount: section.value.length,
+            itemBuilder: (_, i) {
+              final index = section.value[i];
+              return _card(index, questions[index]);
+            },
+          ),
+        ),
+      ],
+    ];
   }
 
   Widget _start() => Center(
@@ -85,7 +140,7 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
                     minimumSize: const Size.fromHeight(90)),
                 onPressed: _last == null
                     ? null
-                    : () => setState(() => _questions = _last),
+                    : _openLast,
                 icon: const Icon(Icons.history),
                 label: const Text('Open Last Set'),
               ),
@@ -113,16 +168,7 @@ class _ExerciseScreenState extends State<ExerciseScreen> {
           : Column(
               children: [
                 Expanded(
-                  child: GridView.builder(
-                    padding: const EdgeInsets.all(12),
-                    gridDelegate:
-                        const SliverGridDelegateWithMaxCrossAxisExtent(
-                      maxCrossAxisExtent: 220,
-                      mainAxisExtent: 190,
-                    ),
-                    itemCount: questions.length,
-                    itemBuilder: (_, i) => _card(i, questions[i]),
-                  ),
+                  child: CustomScrollView(slivers: _sections(questions)),
                 ),
                 SafeArea(
                   top: false,

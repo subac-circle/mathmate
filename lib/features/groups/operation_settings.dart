@@ -51,6 +51,21 @@ class OperationSettings extends StatelessWidget {
         ),
       );
 
+  List<Widget> _divisionPart(int part) {
+    final x = ExerciseSettings.suffix(part);
+    return [
+      const Divider(height: 24),
+      Text('Qaybta $part',
+          style: const TextStyle(fontWeight: FontWeight.bold)),
+      _numbers({'n_division$x': 'Imisa su’aal'}),
+      _numbers({
+        'divN$x': 'La qeybiye (godle)',
+        'divD$x': 'Qeybiye (godle)',
+      }),
+      _choice('divRem$x', {1: 'Haraa leh', 0: 'Haraa la’aan'}),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final error = settings.error(operation);
@@ -63,7 +78,8 @@ class OperationSettings extends StatelessWidget {
           children: [
             Text(operation.label,
                 style: const TextStyle(fontWeight: FontWeight.bold)),
-            _numbers({'n_${operation.name}': 'Imisa su’aal'}),
+            if (operation != Operation.division)
+              _numbers({'n_${operation.name}': 'Imisa su’aal'}),
             ...switch (operation) {
               Operation.addition => [
                   _choice('addCarry', {1: 'Qaadasho leh', 0: 'Qaadasho la’aan'}),
@@ -79,8 +95,9 @@ class OperationSettings extends StatelessWidget {
                       {'mulMin': 'Hoose: laga bilaabo', 'mulMax': 'Ilaa'}),
                 ],
               Operation.division => [
-                  _choice('divRem', {1: 'Haraa leh', 0: 'Haraa la’aan'}),
-                  _numbers({'divN': 'La qeybiye (godle)', 'divD': 'Qeybiye'}),
+                  _choice('divParts', {1: '1 qayb', 2: '2 qayb', 3: '3 qayb'}),
+                  for (var part = 1; part <= settings.parts(operation); part++)
+                    ..._divisionPart(part),
                 ],
               Operation.lcm => [
                   _choice('lcmParity', {1: 'Dhaban', 2: 'Kisi', 0: 'Isku qas'}),

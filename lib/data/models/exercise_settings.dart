@@ -10,7 +10,9 @@ class ExerciseSettings {
     'addCarry': 1, 'addDigits': 3,
     'subBorrow': 1, 'subDigits': 2,
     'mulTop': 3, 'mulBottom': 1, 'mulMin': 1, 'mulMax': 9,
-    'divRem': 0, 'divN': 3, 'divD': 1,
+    'divRem': 0, 'divN': 3, 'divD': 1, 'divParts': 1,
+    'n_division2': 5, 'divRem2': 0, 'divN2': 5, 'divD2': 2,
+    'n_division3': 5, 'divRem3': 0, 'divN3': 5, 'divD3': 3,
     'lcmParity': 0, 'lcmCount': 2, 'lcmMin': 2, 'lcmMax': 20,
   };
 
@@ -20,6 +22,12 @@ class ExerciseSettings {
 
   ExerciseSettings set(String key, int value) =>
       ExerciseSettings({...values, key: value});
+
+  /// Suffix of the keys belonging to a division part (1, 2 or 3).
+  static String suffix(int part) => part == 1 ? '' : '$part';
+
+  /// Only division can be split into several parts.
+  int parts(Operation op) => op == Operation.division ? this['divParts'] : 1;
 
   /// A message for the teacher if [op] cannot be generated, otherwise null.
   String? error(Operation op) {
@@ -42,10 +50,19 @@ class ExerciseSettings {
             ? null
             : 'Tirada hoose: 1 ilaa 9, yaraan ≤ weynaan';
       case Operation.division:
-        if (!digits('divN') || !digits('divD')) return 'Godka: 1 ilaa 9';
-        return this['divD'] <= this['divN']
-            ? null
-            : 'Qeybiyuhu kama godad badnaan karo tirada la qeybinayo';
+        for (var part = 1; part <= parts(op); part++) {
+          final x = suffix(part);
+          final n = this['n_division$x'];
+          if (n < 1 || n > 100) return 'Qaybta $part: su’aalaha 1 ilaa 100';
+          if (!digits('divN$x') || !digits('divD$x')) {
+            return 'Qaybta $part: godka 1 ilaa 9';
+          }
+          if (this['divD$x'] > this['divN$x']) {
+            return 'Qaybta $part: qeybiyuhu kama godad badnaan karo '
+                'tirada la qeybinayo';
+          }
+        }
+        return null;
       case Operation.lcm:
         final min = this['lcmMin'], max = this['lcmMax'];
         if (min < 1 || max > 1000 || min > max) return 'Tirooyinka: 1 ilaa 1000';
@@ -58,7 +75,8 @@ class ExerciseSettings {
     }
   }
 
-  Question generate(MathEngine engine, Operation op) => switch (op) {
+  Question generate(MathEngine engine, Operation op, [int part = 1]) =>
+      switch (op) {
         Operation.addition => engine.addition(
             digits: this['addDigits'], carrying: this['addCarry'] == 1),
         Operation.subtraction => engine.subtraction(
@@ -69,9 +87,9 @@ class ExerciseSettings {
             minDigit: this['mulMin'],
             maxDigit: this['mulMax']),
         Operation.division => engine.division(
-            dividendDigits: this['divN'],
-            divisorDigits: this['divD'],
-            withRemainder: this['divRem'] == 1),
+            dividendDigits: this['divN${suffix(part)}'],
+            divisorDigits: this['divD${suffix(part)}'],
+            withRemainder: this['divRem${suffix(part)}'] == 1),
         Operation.lcm => engine.lcm(
             count: this['lcmCount'],
             min: this['lcmMin'],

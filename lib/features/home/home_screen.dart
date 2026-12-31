@@ -115,7 +115,7 @@ class _HomeScreenState extends State<HomeScreen> {
         title: Text(group.name,
             style: const TextStyle(fontWeight: FontWeight.bold)),
         subtitle: Text('${group.className}\n'
-            '${group.operations.map((o) => '${o.symbol}: ${group.countFor(o)}').join(', ')}'),
+            '${group.operations.map((o) => '${o.symbol}: ${group.totalFor(o)}').join(', ')}'),
         onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
           builder: (_) => ExerciseScreen(group: group, repository: _repository),
         )),
