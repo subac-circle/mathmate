@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/settings/app_prefs.dart';
 import '../../core/theme/app_theme.dart';
 import '../../data/models/math_group.dart';
+import '../students/members_screen.dart';
 import '../../data/repositories/group_repository.dart';
 import '../exercises/exercise_screen.dart';
 import '../groups/group_form_screen.dart';
@@ -147,6 +148,11 @@ class _HomeScreenState extends State<HomeScreen> {
               onPressed: () => _edit(group),
               icon: const Icon(Icons.edit),
               label: Text(tr('Beddel', 'Edit'))),
+          TextButton.icon(
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                  builder: (_) => MembersScreen(group: group))),
+              icon: const Icon(Icons.people),
+              label: Text(tr('Xubnaha', 'Members'))),
         ]),
         const SizedBox(height: 8),
       ]),

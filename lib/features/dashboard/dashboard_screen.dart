@@ -5,6 +5,7 @@ import '../../core/theme/app_theme.dart';
 import '../calculator/calculator_screen.dart';
 import '../account/account_screen.dart';
 import '../../services/sync_service.dart';
+import '../exam/exam_screen.dart';
 import '../home/home_screen.dart';
 import '../students/students_screen.dart';
 
@@ -21,6 +22,7 @@ class DashboardScreen extends StatelessWidget {
     final items = <(IconData, String, VoidCallback)>[
       (Icons.groups, tr('Kooxahayga', 'My Groups'), () => open(const HomeScreen())),
       (Icons.calculate, tr('Xisaabiye', 'Calculator'), () => open(const CalculatorScreen())),
+      (Icons.quiz, tr('Imtixaan', 'Exam'), () => open(const ExamScreen())),
       (Icons.school, tr('Ardayda', 'Students'), () => open(const StudentsScreen())),
       (Icons.person, syncService.signedIn ? tr('Ka bax (Sign out)', 'Sign out') : 'Sign up / Login', () => open(const AccountScreen())),
       (

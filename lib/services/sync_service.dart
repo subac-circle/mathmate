@@ -5,14 +5,14 @@ import 'package:flutter/widgets.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../data/repositories/group_repository.dart';
+import '../data/exam_store.dart';
 
 enum SyncState { signedOut, synced, offline, conflict }
 
 /// Keeps one cloud copy of the local tables per account. The app always
 /// works on SQLite; this runs in the background when there is internet.
 class SyncService with WidgetsBindingObserver {
-  static const _tables = ['groups', 'history', 'students'];
+  static const _tables = ['groups', 'history', 'students', 'members', 'results'];
 
   final state = ValueNotifier(SyncState.signedOut);
   Future<void> _queue = Future.value();
@@ -70,7 +70,7 @@ class SyncService with WidgetsBindingObserver {
         state.value = SyncState.signedOut;
         return;
       }
-      final db = await repository.db;
+      final db = await examDb();
       final local = await _snapshot(db);
       final hash = _hash(local);
       final cloud = await _client
@@ -132,7 +132,7 @@ class SyncService with WidgetsBindingObserver {
   Future<bool> signOut() async {
     await sync();
     if (state.value != SyncState.synced) return false;
-    final db = await repository.db;
+    final db = await examDb();
     for (final t in _tables) {
       await db.delete(t);
     }

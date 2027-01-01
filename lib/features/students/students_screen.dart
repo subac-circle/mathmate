@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/settings/app_prefs.dart';
+import '../../data/exam_store.dart';
 import '../../data/repositories/group_repository.dart';
 
 /// Red, yellow, black, green: weakest to best.
@@ -22,6 +23,85 @@ class StudentsScreen extends StatefulWidget {
 
 class _StudentsScreenState extends State<StudentsScreen> {
   late Future<List<Map<String, Object?>>> _students = repository.students();
+
+  int? _filter;
+
+  Future<void> _details(Map<String, Object?> s) async {
+    final db = await examDb();
+    final rows = await db.rawQuery(
+        'SELECT * FROM results WHERE student_id = ? ORDER BY exam DESC',
+        [s['id']]);
+    final groups = await repository.all();
+    final mine = await db
+        .query('members', where: 'student_id = ?', whereArgs: [s['id']]);
+    if (!mounted) return;
+    String groupName(Object? id) =>
+        groups.where((g) => g.id == id).map((g) => g.name).join();
+    String day(Object? ms) => DateTime.fromMillisecondsSinceEpoch(ms as int)
+        .toString()
+        .substring(0, 10);
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      builder: (context) => SafeArea(
+        child: ListView(shrinkWrap: true, children: [
+          ListTile(
+            leading: CircleAvatar(backgroundColor: _colors[s['level'] as int]),
+            title: Text(s['name'] as String),
+            subtitle: Text(_levels()[s['level'] as int]),
+          ),
+          ListTile(
+              title: const Text('Group'),
+              subtitle: Text(mine
+                  .map((m) => groupName(m['group_id']))
+                  .where((n) => n.isNotEmpty)
+                  .join(', '))),
+          for (final r in rows)
+            ListTile(
+              title: Text('${tr('Imtixaan', 'Exam')} ${day(r['exam'])}'),
+              subtitle: Text(groupName(r['group_id'])),
+              trailing: Text('${r['score']}/${r['total']}'),
+            ),
+          OverflowBar(alignment: MainAxisAlignment.spaceEvenly, children: [
+            TextButton(
+                onPressed: () => Navigator.pop(context, 'edit'),
+                child: Text(tr('Beddel', 'Edit'))),
+            TextButton(
+                onPressed: () => Navigator.pop(context, 'delete'),
+                child: Text(tr('Tirtir', 'Delete'))),
+          ]),
+        ]),
+      ),
+    );
+    if (!mounted) return;
+    if (action == 'edit') await _edit(s);
+    if (action == 'delete') await _delete(s);
+  }
+
+  Future<void> _delete(Map<String, Object?> s) async {
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('${tr('Tirtir', 'Delete')} ${s['name']}?'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(tr('Ka noqo', 'Cancel'))),
+          TextButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(tr('Tirtir', 'Delete'))),
+        ],
+      ),
+    );
+    if (yes != true) return;
+    await _run(() async {
+      final db = await examDb();
+      for (final table in ['members', 'results']) {
+        await db.delete(table, where: 'student_id = ?', whereArgs: [s['id']]);
+      }
+      await repository.deleteStudent(s['id'] as int);
+    });
+  }
 
   Future<void> _run(Future<void> Function() action) async {
     try {
@@ -92,13 +172,29 @@ class _StudentsScreenState extends State<StudentsScreen> {
           if (snapshot.hasError) {
             return Center(child: Text('${snapshot.error}'));
           }
-          final list = snapshot.data;
-          if (list == null) {
+          final all = snapshot.data;
+          if (all == null) {
             return const Center(child: CircularProgressIndicator());
           }
+          final list = [
+            for (final s in all)
+              if (_filter == null || s['level'] == _filter) s,
+          ]..sort((a, b) => (a['name'] as String)
+              .toLowerCase()
+              .compareTo((b['name'] as String).toLowerCase()));
           return ListView(
             padding: const EdgeInsets.fromLTRB(12, 12, 12, 90),
             children: [
+              Wrap(spacing: 8, children: [
+                for (var i = 0; i < 4; i++)
+                  FilterChip(
+                    avatar: CircleAvatar(backgroundColor: _colors[i]),
+                    label: Text(_levels()[i]),
+                    selected: _filter == i,
+                    onSelected: (on) =>
+                        setState(() => _filter = on ? i : null),
+                  ),
+              ]),
               for (final s in list)
                 Card(
                   child: ListTile(
@@ -111,32 +207,7 @@ class _StudentsScreenState extends State<StudentsScreen> {
                                 ? Colors.white
                                 : _colors[s['level'] as int])),
                     subtitle: Text(_levels()[s['level'] as int]),
-                    onTap: () => _edit(s),
-                    trailing: IconButton(
-                      icon: const Icon(Icons.delete_outline),
-                      onPressed: () async {
-                        final yes = await showDialog<bool>(
-                          context: context,
-                          builder: (context) => AlertDialog(
-                            title: Text(
-                                '${tr('Tirtir', 'Delete')} ${s['name']}?'),
-                            actions: [
-                              TextButton(
-                                  onPressed: () => Navigator.pop(context),
-                                  child: Text(tr('Ka noqo', 'Cancel'))),
-                              TextButton(
-                                  onPressed: () =>
-                                      Navigator.pop(context, true),
-                                  child: Text(tr('Tirtir', 'Delete'))),
-                            ],
-                          ),
-                        );
-                        if (yes == true) {
-                          await _run(() =>
-                              repository.deleteStudent(s['id'] as int));
-                        }
-                      },
-                    ),
+                    onTap: () => _details(s),
                   ),
                 ),
             ],
