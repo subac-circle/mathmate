@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../core/settings/app_prefs.dart';
 import '../../core/theme/app_theme.dart';
 import '../calculator/calculator_screen.dart';
+import '../account/account_screen.dart';
+import '../../services/sync_service.dart';
 import '../home/home_screen.dart';
 import '../students/students_screen.dart';
 
@@ -12,11 +14,15 @@ class DashboardScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     void open(Widget page) => Navigator.of(context)
-        .push(MaterialPageRoute<void>(builder: (_) => page));
+        .push(MaterialPageRoute<void>(builder: (_) => page))
+        .then((_) {
+      if (context.mounted) (context as Element).markNeedsBuild();
+    });
     final items = <(IconData, String, VoidCallback)>[
       (Icons.groups, tr('Kooxahayga', 'My Groups'), () => open(const HomeScreen())),
       (Icons.calculate, tr('Xisaabiye', 'Calculator'), () => open(const CalculatorScreen())),
       (Icons.school, tr('Ardayda', 'Students'), () => open(const StudentsScreen())),
+      (Icons.person, syncService.signedIn ? tr('Ka bax (Sign out)', 'Sign out') : 'Sign up / Login', () => open(const AccountScreen())),
       (
         Icons.info,
         tr('Ku saabsan', 'About'),

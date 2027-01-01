@@ -4,6 +4,7 @@ import 'core/settings/app_prefs.dart';
 import 'core/theme/app_theme.dart';
 import 'data/repositories/group_repository.dart';
 import 'features/splash/splash_screen.dart';
+import 'services/sync_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -11,6 +12,11 @@ Future<void> main() async {
     appPrefs.value = await repository.loadPrefs();
   } catch (e) {
     debugPrint('Could not load preferences: $e');
+  }
+  try {
+    await syncService.start();
+  } catch (e) {
+    debugPrint('Sync unavailable: $e');
   }
   runApp(const MathMateApp());
 }

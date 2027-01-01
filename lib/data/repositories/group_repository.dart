@@ -17,6 +17,8 @@ class GroupRepository {
   final String? _path;
   Future<Database>? _db;
 
+  Future<Database> get db => _database;
+
   Future<Database> get _database => _db ??= _open();
 
   Future<Database> _open() async {
