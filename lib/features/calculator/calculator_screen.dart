@@ -37,11 +37,14 @@ class MathLine extends StatelessWidget {
 }
 
 class CalculatorScreen extends StatelessWidget {
-  const CalculatorScreen({super.key});
+  const CalculatorScreen({super.key, this.tab = 0});
+
+  final int tab;
 
   @override
   Widget build(BuildContext context) => DefaultTabController(
         length: 4,
+        initialIndex: tab,
         child: Scaffold(
           appBar: AppBar(
             title: Text(tr('Xisaabiye', 'Calculator')),
