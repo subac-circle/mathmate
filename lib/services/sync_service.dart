@@ -12,7 +12,7 @@ enum SyncState { signedOut, synced, offline, conflict }
 /// Keeps one cloud copy of the local tables per account. The app always
 /// works on SQLite; this runs in the background when there is internet.
 class SyncService with WidgetsBindingObserver {
-  static const _tables = ['groups', 'history', 'students', 'members', 'results'];
+  static const _tables = ['groups', 'history', 'students', 'members', 'results', 'exams'];
 
   final state = ValueNotifier(SyncState.signedOut);
   Future<void> _queue = Future.value();

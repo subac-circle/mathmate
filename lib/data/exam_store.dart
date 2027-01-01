@@ -12,6 +12,8 @@ Future<Database> examDb() async {
       'id INTEGER PRIMARY KEY AUTOINCREMENT, group_id INTEGER NOT NULL, '
       'student_id INTEGER NOT NULL, exam INTEGER NOT NULL, '
       'score INTEGER NOT NULL, total INTEGER NOT NULL)');
+  await db.execute('CREATE TABLE IF NOT EXISTS exams('
+      'id INTEGER PRIMARY KEY, name TEXT NOT NULL, group_id INTEGER NOT NULL)');
   return db;
 }
 

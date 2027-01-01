@@ -1,44 +1,128 @@
 import 'package:flutter/material.dart';
+import 'package:sqflite/sqflite.dart';
 
 import '../../core/settings/app_prefs.dart';
+import '../../core/theme/app_theme.dart';
 import '../../data/exam_store.dart';
 import '../../data/models/math_group.dart';
 import '../../data/repositories/group_repository.dart';
 import '../../services/math_engine/math_engine.dart';
 
-/// Step 1: choose the group that sits the exam.
-class ExamScreen extends StatefulWidget {
+void _open(BuildContext context, Widget page) => Navigator.of(context)
+    .push(MaterialPageRoute<void>(builder: (_) => page));
+
+class ExamScreen extends StatelessWidget {
   const ExamScreen({super.key});
-
-  @override
-  State<ExamScreen> createState() => _ExamScreenState();
-}
-
-class _ExamScreenState extends State<ExamScreen> {
-  late final Future<List<MathGroup>> _groups = repository.all();
 
   @override
   Widget build(BuildContext context) => Scaffold(
         appBar: AppBar(title: Text(tr('Imtixaan', 'Exam'))),
+        body: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              FilledButton.icon(
+                style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(80)),
+                onPressed: () => _open(context, const _Create()),
+                icon: const Icon(Icons.add),
+                label: Text(tr('Samee Imtixaan', 'Create Exam')),
+              ),
+              const SizedBox(height: 16),
+              FilledButton.icon(
+                style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(80),
+                    backgroundColor: AppColors.coral),
+                onPressed: () => _open(context, const _Past()),
+                icon: const Icon(Icons.history),
+                label: Text(tr('Imtixaanadii Hore', 'Past Exams')),
+              ),
+            ],
+          ),
+        ),
+      );
+}
+
+/// Name, group, then how many questions of each operation.
+class _Create extends StatefulWidget {
+  const _Create();
+
+  @override
+  State<_Create> createState() => _CreateState();
+}
+
+class _CreateState extends State<_Create> {
+  late final Future<List<MathGroup>> _groups = repository.all();
+  var _name = '';
+  MathGroup? _group;
+  final _counts = <Operation, int>{};
+
+  void _start() {
+    final group = _group!;
+    if (_name.trim().isEmpty ||
+        _counts.values.any((n) => n < 0 || n > 100) ||
+        _counts.values.every((n) => n == 0)) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(tr('Qor magac iyo tiro su’aalo (0–100)',
+              'Enter a name and question counts (0–100)'))));
+      return;
+    }
+    _open(context, _Session(group, _name.trim(), {..._counts}));
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        appBar: AppBar(title: Text(tr('Samee Imtixaan', 'Create Exam'))),
         body: FutureBuilder<List<MathGroup>>(
           future: _groups,
-          builder: (context, snapshot) => ListView(
-            padding: const EdgeInsets.all(12),
-            children: [
-              if (snapshot.data?.isEmpty ?? false)
-                Text(tr('Marka hore samee group', 'Create a group first')),
-              for (final g in snapshot.data ?? <MathGroup>[])
-                Card(
-                  child: ListTile(
-                    title: Text(g.name),
-                    subtitle: Text(g.className),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                            builder: (_) => _Session(g))),
-                  ),
+          builder: (context, snapshot) => SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextFormField(
+                  decoration: InputDecoration(
+                      labelText: tr('Magaca imtixaanka', 'Exam name')),
+                  onChanged: (v) => _name = v,
                 ),
-            ],
+                const SizedBox(height: 16),
+                Text(snapshot.data?.isEmpty ?? false
+                    ? tr('Marka hore samee group', 'Create a group first')
+                    : tr('Dooro group', 'Choose a group')),
+                Wrap(spacing: 8, children: [
+                  for (final g in snapshot.data ?? <MathGroup>[])
+                    ChoiceChip(
+                      label: Text(g.name),
+                      selected: _group?.id == g.id,
+                      onSelected: (_) => setState(() {
+                        _group = g;
+                        _counts
+                          ..clear()
+                          ..addAll({for (final op in g.operations) op: 1});
+                      }),
+                    ),
+                ]),
+                for (final op in _counts.keys)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 12),
+                    child: TextFormField(
+                      key: ValueKey('${_group!.id}-${op.name}'),
+                      initialValue: '${_counts[op]}',
+                      keyboardType: TextInputType.number,
+                      decoration: InputDecoration(
+                          labelText:
+                              '${op.label}: ${tr('imisa su’aal', 'questions')}'),
+                      onChanged: (v) => _counts[op] = int.tryParse(v) ?? -1,
+                    ),
+                  ),
+                const SizedBox(height: 20),
+                FilledButton(
+                    onPressed: _group == null ? null : _start,
+                    child: Text(tr('Sii wad', 'Continue'))),
+              ],
+            ),
           ),
         ),
       );
@@ -46,10 +130,141 @@ class _ExamScreenState extends State<ExamScreen> {
 
 typedef _Result = ({int id, String name, int score, int total});
 
+double _mark(_Result r) => r.total == 0 ? 0 : r.score / r.total;
+
+/// Result rows; when [ranked], best first with medals (ties share a place).
+List<Widget> _rows(List<_Result> results, bool ranked) {
+  final list = [...results];
+  if (ranked) list.sort((a, b) => _mark(b).compareTo(_mark(a)));
+  String place(_Result r) {
+    final n = 1 + list.where((o) => _mark(o) > _mark(r)).length;
+    return n <= 3 ? ['🥇', '🥈', '🥉'][n - 1] : '$n';
+  }
+
+  return [
+    for (final r in list)
+      Card(
+        child: ListTile(
+          leading: ranked
+              ? Text(place(r), style: const TextStyle(fontSize: 28))
+              : const Icon(Icons.check_circle),
+          title: Text(r.name),
+          trailing: Text('${r.score}/${r.total}',
+              style: const TextStyle(fontSize: 20)),
+        ),
+      ),
+  ];
+}
+
+class _Past extends StatefulWidget {
+  const _Past();
+
+  @override
+  State<_Past> createState() => _PastState();
+}
+
+class _PastState extends State<_Past> {
+  late final Future<(List<MathGroup>, List<Map<String, Object?>>)> _data =
+      _load();
+
+  Future<(List<MathGroup>, List<Map<String, Object?>>)> _load() async {
+    final db = await examDb();
+    return (
+      await repository.all(),
+      await db.query('exams', orderBy: 'id DESC')
+    );
+  }
+
+  Future<void> _show(Map<String, Object?> exam) async {
+    final rows = await (await examDb()).rawQuery(
+        'SELECT r.student_id, s.name, r.score, r.total FROM results r '
+        'JOIN students s ON s.id = r.student_id WHERE r.exam = ?',
+        [exam['id']]);
+    if (!mounted) return;
+    final results = <_Result>[
+      for (final r in rows)
+        (
+          id: r['student_id'] as int,
+          name: r['name'] as String,
+          score: r['score'] as int,
+          total: r['total'] as int
+        ),
+    ];
+    _open(
+        context,
+        Scaffold(
+          appBar: AppBar(title: Text(exam['name'] as String)),
+          body: ListView(
+              padding: const EdgeInsets.all(12), children: _rows(results, true)),
+        ));
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      FutureBuilder<(List<MathGroup>, List<Map<String, Object?>>)>(
+        future: _data,
+        builder: (context, snapshot) {
+          final title = Text(tr('Imtixaanadii Hore', 'Past Exams'));
+          final data = snapshot.data;
+          if (data == null) {
+            return Scaffold(
+              appBar: AppBar(title: title),
+              body: Center(child: Text('${snapshot.error ?? '…'}')),
+            );
+          }
+          final (groups, exams) = data;
+          Widget list(int? groupId) => ListView(
+                padding: const EdgeInsets.all(12),
+                children: [
+                  for (final e in exams)
+                    if (groupId == null || e['group_id'] == groupId)
+                      Card(
+                        child: ListTile(
+                          title: Text(e['name'] as String),
+                          subtitle: Text([
+                            ...groups
+                                .where((g) => g.id == e['group_id'])
+                                .map((g) => g.name),
+                            DateTime.fromMillisecondsSinceEpoch(e['id'] as int)
+                                .toString()
+                                .substring(0, 10),
+                          ].join(' · ')),
+                          onTap: () => _show(e),
+                        ),
+                      ),
+                ],
+              );
+          return DefaultTabController(
+            length: groups.length + 1,
+            child: Scaffold(
+              appBar: AppBar(
+                title: title,
+                bottom: TabBar(
+                  isScrollable: true,
+                  labelColor: Colors.white,
+                  unselectedLabelColor: Colors.white70,
+                  tabs: [
+                    Tab(text: tr('Dhammaan', 'All')),
+                    for (final g in groups) Tab(text: g.name),
+                  ],
+                ),
+              ),
+              body: TabBarView(children: [
+                list(null),
+                for (final g in groups) list(g.id),
+              ]),
+            ),
+          );
+        },
+      );
+}
+
 /// Step 2: call students one by one, then rank them.
 class _Session extends StatefulWidget {
-  const _Session(this.group);
+  const _Session(this.group, this.name, this.counts);
   final MathGroup group;
+  final String name;
+  final Map<Operation, int> counts;
 
   @override
   State<_Session> createState() => _SessionState();
@@ -109,7 +324,11 @@ class _SessionState extends State<_Session> {
     final score = await Navigator.of(context).push<int>(MaterialPageRoute(
         builder: (_) => _Marking(name.trim(), questions)));
     if (score == null) return;
-    await (await examDb()).insert('results', {
+    final db = await examDb();
+    await db.insert(
+        'exams', {'id': _exam, 'name': widget.name, 'group_id': widget.group.id},
+        conflictAlgorithm: ConflictAlgorithm.ignore);
+    await db.insert('results', {
       'group_id': widget.group.id,
       'student_id': id,
       'exam': _exam,
@@ -130,9 +349,13 @@ class _SessionState extends State<_Session> {
     final engine = MathEngine();
     final set = <Question>[];
     for (final op in group.operations) {
-      for (var part = 1; part <= settings.parts(op); part++) {
+      final count = widget.counts[op] ?? 0;
+      final parts = settings.parts(op);
+      for (var part = 1; part <= parts; part++) {
+        final n = count ~/ parts + (part <= count % parts ? 1 : 0);
+        if (n == 0) continue;
         set.addAll(engine.generateSet(
-          part == 1 ? group.countFor(op) : settings['n_${op.name}$part'],
+          n,
           () => settings.generate(engine, op, part),
           previous: {for (final q in set) q.key},
         ));
@@ -143,29 +366,10 @@ class _SessionState extends State<_Session> {
 
   @override
   Widget build(BuildContext context) {
-    double mark(_Result r) => r.total == 0 ? 0 : r.score / r.total;
-    final list = [..._results];
-    if (_finished) list.sort((a, b) => mark(b).compareTo(mark(a)));
-    // Equal marks share a place.
-    String place(_Result r) {
-      final n = 1 + list.where((o) => mark(o) > mark(r)).length;
-      return n <= 3 ? ['🥇', '🥈', '🥉'][n - 1] : '$n';
-    }
-
     return Scaffold(
-      appBar: AppBar(title: Text(widget.group.name)),
+      appBar: AppBar(title: Text(widget.name)),
       body: ListView(padding: const EdgeInsets.all(12), children: [
-        for (final r in list)
-          Card(
-            child: ListTile(
-              leading: _finished
-                  ? Text(place(r), style: const TextStyle(fontSize: 28))
-                  : const Icon(Icons.check_circle),
-              title: Text(r.name),
-              trailing: Text('${r.score}/${r.total}',
-                  style: const TextStyle(fontSize: 20)),
-            ),
-          ),
+        ..._rows(_results, _finished),
         const SizedBox(height: 12),
         if (!_finished) ...[
           FilledButton(

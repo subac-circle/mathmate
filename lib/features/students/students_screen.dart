@@ -29,7 +29,9 @@ class _StudentsScreenState extends State<StudentsScreen> {
   Future<void> _details(Map<String, Object?> s) async {
     final db = await examDb();
     final rows = await db.rawQuery(
-        'SELECT * FROM results WHERE student_id = ? ORDER BY exam DESC',
+        'SELECT r.*, e.name AS exam_name FROM results r '
+        'LEFT JOIN exams e ON e.id = r.exam '
+        'WHERE r.student_id = ? ORDER BY r.exam DESC',
         [s['id']]);
     final groups = await repository.all();
     final mine = await db
@@ -58,7 +60,8 @@ class _StudentsScreenState extends State<StudentsScreen> {
                   .join(', '))),
           for (final r in rows)
             ListTile(
-              title: Text('${tr('Imtixaan', 'Exam')} ${day(r['exam'])}'),
+              title: Text('${r['exam_name'] ?? tr('Imtixaan', 'Exam')} · '
+                  '${day(r['exam'])}'),
               subtitle: Text(groupName(r['group_id'])),
               trailing: Text('${r['score']}/${r['total']}'),
             ),
